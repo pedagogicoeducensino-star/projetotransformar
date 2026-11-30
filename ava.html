@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVA do Aluno | Projeto Transformar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <style>
+    .video-shell { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px 12px 0 0; overflow: hidden; }
+    .video-shell iframe { width: 100%; height: 100%; pointer-events: none; }
+    .video-shield { position: absolute; inset: 0; z-index: 5; background: transparent; cursor: pointer; }
+    .custom-controls { background: #1e1e1e; color: #fff; padding: 12px 16px; border-radius: 0 0 12px 12px; display: flex; align-items: center; gap: 14px; }
+    .prog-track { flex: 1; height: 8px; background: #444; border-radius: 10px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--educ-orange); width: 0%; transition: width 0.4s; }
+    .aula-item { cursor: pointer; transition: background 0.2s; border-left: 4px solid transparent; }
+    .aula-item.active { background: #fff7ef; border-left-color: var(--educ-orange); }
+  </style>
+</head>
+<body>
+<div id="topNav"></div>
+<div id="toast-container"></div>
+
+<div class="container py-4">
+  <div class="row g-4">
+    <!-- ÁREA PRINCIPAL: VÍDEO OU PROVA -->
+    <div class="col-lg-8">
+      <div id="videoArea" class="card-educ overflow-hidden">
+        <div class="video-shell">
+          <div id="ytPlayer"></div>
+          <div class="video-shield" onclick="togglePlay()" oncontextmenu="return false;" title="Clique para pausar ou reproduzir"></div>
+        </div>
+        <div class="custom-controls">
+          <button class="btn btn-educ btn-sm btn-icon" id="btnPlay" onclick="togglePlay()"><i class="fa-solid fa-play"></i></button>
+          <button class="btn btn-outline-light btn-sm btn-icon" id="btnMute" onclick="toggleMute()"><i class="fa-solid fa-volume-high"></i></button>
+          <div class="prog-track"><div class="prog-fill" id="progBar"></div></div>
+          <span class="small text-nowrap" id="timeInfo">00:00 / 00:00</span>
+          <span class="badge bg-warning text-dark" id="pctBadge">0%</span>
+        </div>
+        <div class="p-3">
+          <h5 class="fw-bold mb-1" id="aulaTitle">Selecione uma aula ao lado</h5>
+          <p class="small text-muted mb-0" id="aulaHint">Assista à videoaula completa para registrar sua frequência automaticamente.</p>
+        </div>
+      </div>
+
+      <!-- ÁREA DA PROVA FINAL -->
+      <div id="provaArea" class="card-educ p-4 d-none">
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-file-pen text-warning me-2"></i>Avaliação Final Teórica</h4>
+        <p class="small text-muted mb-4">Responda todas as questões com atenção. Nota mínima para aprovação: <strong id="notaMinText"></strong>.</p>
+        <form id="formProva"></form>
+      </div>
+    </div>
+
+    <!-- BARRA LATERAL: LISTA DE ENCONTROS -->
+    <div class="col-lg-4">
+      <div class="card-educ p-3 mb-3">
+        <div class="small text-muted">Curso Gratuito</div>
+        <h5 class="fw-bold mb-1" id="cursoNome">Carregando...</h5>
+        <div class="small" id="statusAlunoBox"></div>
+      </div>
+
+      <div class="card-educ overflow-hidden">
+        <div class="p-3 border-bottom fw-bold bg-light">Encontros do Curso</div>
+        <div class="list-group list-group-flush" id="listaAulas"></div>
+        <div class="p-3 border-top">
+          <button id="btnAbrirProva" class="btn btn-gold w-100" onclick="openProva()" disabled>
+            <i class="fa-solid fa-lock me-1"></i>Avaliação Final (Conclua as aulas)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="js/core.js"></script>
+<script>
+  const USER = requireAuth(['Aluno']);
+  let AVA = null;
+  let PLAYER = null;
+  let YT_READY = false;
+  let CURRENT_AULA = null;
+  let TRACK_TIMER = null;
+  let LAST_SAVED_PCT = 0;
+
+  if (USER) {
+    renderNavbar('AVA — Sala de Aula Virtual', 'ava.html');
+    loadAva();
+  }
+
+  function onYouTubeIframeAPIReady() { YT_READY = true; if (CURRENT_AULA) mountPlayer(CURRENT_AULA); }
+
+  async function loadAva() {
+    const r = await api({ action: 'getAvaStudentData', codigo: USER.id });
+    if (!r.ok) return toast(r.error || 'Erro ao carregar AVA.', 'error');
+    AVA = r;
+    document.getElementById('cursoNome').textContent = AVA.curso ? AVA.curso.Nome_Curso : USER.curso;
+    document.getElementById('notaMinText').textContent = AVA.config.NOTA_MINIMA || '7.0';
+    renderSidebar();
+    if (AVA.aulas.length && !CURRENT_AULA) selectAula(AVA.aulas[0].ID_Aula);
+  }
+
+  function getAulaProg(idAula) {
+    return AVA.progresso.find(p => p.ID_Aula === idAula) || { Percentual_Assistido: 0, Concluido: 'NAO' };
+  }
+
+  function renderSidebar() {
+    const allDone = AVA.aulas.length > 0 && AVA.aulas.every(a => getAulaProg(a.ID_Aula).Concluido === 'SIM');
+    const stBox = document.getElementById('statusAlunoBox');
+    if (AVA.aluno.Nota_Final !== '') {
+      stBox.innerHTML = `Nota Final: <strong class="text-success">${AVA.aluno.Nota_Final}</strong> (${AVA.aluno.Aprovado === 'SIM' ? 'Aprovado' : 'Em revisão'})`;
+    } else {
+      stBox.innerHTML = `<span class="text-muted">Assista às aulas para liberar a prova final.</span>`;
+    }
+
+    document.getElementById('listaAulas').innerHTML = AVA.aulas.map(a => {
+      const p = getAulaProg(a.ID_Aula);
+      const done = p.Concluido === 'SIM';
+      const active = CURRENT_AULA && CURRENT_AULA.ID_Aula === a.ID_Aula;
+      return `<div class="list-group-item aula-item ${active ? 'active' : ''}" onclick="selectAula('${a.ID_Aula}')">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="fw-semibold small">${a.Ordem}. ${a.Titulo}</div>
+          <i class="fa-solid ${done ? 'fa-circle-check text-success' : 'fa-circle-play text-warning'}"></i>
+        </div>
+        <div class="small text-muted">${p.Percentual_Assistido || 0}% assistido</div>
+      </div>`;
+    }).join('') || '<div class="p-3 small text-muted">Nenhuma aula cadastrada ainda.</div>';
+
+    const btnProva = document.getElementById('btnAbrirProva');
+    if (AVA.aluno.Aprovado === 'SIM') {
+      btnProva.disabled = true;
+      btnProva.innerHTML = '<i class="fa-solid fa-award me-1"></i>Aprovado! Aguarde seu Certificado';
+    } else if (allDone) {
+      btnProva.disabled = false;
+      btnProva.innerHTML = '<i class="fa-solid fa-file-pen me-1"></i>Fazer Avaliação Final';
+    }
+  }
+
+  function selectAula(idAula) {
+    CURRENT_AULA = AVA.aulas.find(a => a.ID_Aula === idAula);
+    if (!CURRENT_AULA) return;
+    document.getElementById('provaArea').classList.add('d-none');
+    document.getElementById('videoArea').classList.remove('d-none');
+    document.getElementById('aulaTitle').textContent = `${CURRENT_AULA.Ordem}. ${CURRENT_AULA.Titulo}`;
+    LAST_SAVED_PCT = Number(getAulaProg(idAula).Percentual_Assistido || 0);
+    document.getElementById('pctBadge').textContent = LAST_SAVED_PCT + '%';
+    renderSidebar();
+    if (YT_READY) mountPlayer(CURRENT_AULA);
+  }
+
+  function mountPlayer(aula) {
+    clearInterval(TRACK_TIMER);
+    const vid = extractYouTubeId(aula.Link_YouTube);
+    if (PLAYER && PLAYER.loadVideoById) {
+      PLAYER.loadVideoById(vid);
+      startTracking();
+      return;
+    }
+    PLAYER = new YT.Player('ytPlayer', {
+      videoId: vid,
+      playerVars: { controls: 0, disablekb: 1, rel: 0, fs: 0, iv_load_policy: 3, modestbranding: 1 },
+      events: {
+        onReady: () => startTracking(),
+        onStateChange: (ev) => {
+          const icon = ev.data === YT.PlayerState.PLAYING ? 'fa-pause' : 'fa-play';
+          document.getElementById('btnPlay').innerHTML = `<i class="fa-solid ${icon}"></i>`;
+          if (ev.data === YT.PlayerState.ENDED) saveProgress(100, true);
+        }
+      }
+    });
+  }
+
+  function togglePlay() {
+    if (!PLAYER || !PLAYER.getPlayerState) return;
+    PLAYER.getPlayerState() === YT.PlayerState.PLAYING ? PLAYER.pauseVideo() : PLAYER.playVideo();
+  }
+
+  function toggleMute() {
+    if (!PLAYER) return;
+    if (PLAYER.isMuted()) { PLAYER.unMute(); btnMute.innerHTML = '<i class="fa-solid fa-volume-high"></i>'; }
+    else { PLAYER.mute(); btnMute.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>'; }
+  }
+
+  function fmtTime(s) {
+    const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function startTracking() {
+    clearInterval(TRACK_TIMER);
+    TRACK_TIMER = setInterval(() => {
+      if (!PLAYER || !PLAYER.getDuration || !CURRENT_AULA) return;
+      const dur = PLAYER.getDuration();
+      const cur = PLAYER.getCurrentTime();
+      if (dur <= 0) return;
+      const pct = Math.min(100, Math.round((cur / dur) * 100));
+      document.getElementById('progBar').style.width = pct + '%';
+      document.getElementById('timeInfo').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      document.getElementById('pctBadge').textContent = Math.max(pct, LAST_SAVED_PCT) + '%';
+
+      const minReq = Number(CURRENT_AULA.Tempo_Minimo_Pct || 80);
+      if (pct >= LAST_SAVED_PCT + 15 || (pct >= minReq && LAST_SAVED_PCT < minReq)) {
+        saveProgress(pct, pct >= minReq);
+      }
+    }, 1000);
+  }
+
+  async function saveProgress(pct, concluido) {
+    LAST_SAVED_PCT = Math.max(LAST_SAVED_PCT, pct);
+    await api({
+      action: 'saveVideoProgress', codigo: USER.id,
+      idCurso: AVA.curso.ID_Curso, idAula: CURRENT_AULA.ID_Aula,
+      percentual: LAST_SAVED_PCT, concluido
+    });
+    const idx = AVA.progresso.findIndex(p => p.ID_Aula === CURRENT_AULA.ID_Aula);
+    if (idx >= 0) { AVA.progresso[idx].Percentual_Assistido = LAST_SAVED_PCT; if (concluido) AVA.progresso[idx].Concluido = 'SIM'; }
+    else AVA.progresso.push({ ID_Aula: CURRENT_AULA.ID_Aula, Percentual_Assistido: LAST_SAVED_PCT, Concluido: concluido ? 'SIM' : 'NAO' });
+    if (concluido) toast('Frequência desta aula registrada!', 'success');
+    renderSidebar();
+  }
+
+  function openProva() {
+    if (PLAYER && PLAYER.pauseVideo) PLAYER.pauseVideo();
+    document.getElementById('videoArea').classList.add('d-none');
+    document.getElementById('provaArea').classList.remove('d-none');
+    const qs = AVA.questoes.filter(q => q.Tipo === 'PROVA_FINAL');
+    if (!qs.length) {
+      document.getElementById('formProva').innerHTML = '<div class="alert alert-warning">A coordenação ainda não cadastrou as questões desta prova.</div>';
+      return;
+    }
+    document.getElementById('formProva').innerHTML = qs.map((q, idx) => `
+      <div class="mb-4 p-3 bg-light rounded border">
+        <div class="fw-semibold mb-2">${idx + 1}. ${q.Enunciado}</div>
+        ${['A','B','C','D'].map(let => `
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="${q.ID_Questao}" value="${let}" id="${q.ID_Questao}_${let}" required>
+            <label class="form-check-label small" for="${q.ID_Questao}_${let}"><strong>${let})</strong> ${q['Alt_' + let]}</label>
+          </div>`).join('')}
+      </div>`).join('') + `<button type="submit" class="btn btn-educ px-4">Enviar Avaliação Final</button>`;
+  }
+
+  document.getElementById('formProva').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const respostas = {};
+    for (const [k, v] of fd.entries()) respostas[k] = v;
+    const r = await api({ action: 'submitProvaFinal', codigo: USER.id, nomeAluno: USER.nome, idCurso: AVA.curso.ID_Curso, respostas });
+    if (r.ok) {
+      toast(r.aprovado ? `Parabéns! Nota ${r.nota} — Aprovado!` : `Nota ${r.nota}. Fale com a coordenação.`, r.aprovado ? 'success' : 'info');
+      await loadAva();
+      document.getElementById('formProva').innerHTML = `
+        <div class="alert ${r.aprovado ? 'alert-success' : 'alert-warning'}">
+          <h5 class="fw-bold">Resultado: Nota ${r.nota} (${r.acertos}/${r.total} acertos)</h5>
+          <p class="mb-0">${r.aprovado ? 'Você atingiu a média! Nossa equipe entrará em contato para entregar seu certificado.' : 'Você não atingiu a nota mínima (' + r.notaMinima + '). Procure a coordenação pedagógica.'}</p>
+        </div>`;
+    } else toast(r.error, 'error');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Master | Projeto Transformar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="topNav"></div>
+<div id="toast-container"></div>
+
+<div class="container-fluid py-4 px-3 px-md-4">
+  <div id="kpiRow" class="row g-3 mb-4"></div>
+
+  <ul class="nav nav-pills mb-3 gap-2" id="masterTabs">
+    <li class="nav-item"><button class="nav-link active" onclick="switchTab('relatorios', this)"><i class="fa-solid fa-chart-line me-1"></i>Relatórios &amp; Gráficos</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('leads', this)"><i class="fa-solid fa-database me-1"></i>Base Completa (Editar Tudo)</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('usuarios', this)"><i class="fa-solid fa-users-gear me-1"></i>Usuários &amp; Bloqueios</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('config', this)"><i class="fa-solid fa-sliders me-1"></i>Configurações &amp; Auditoria</button></li>
+  </ul>
+
+  <div id="tabContent"></div>
+</div>
+
+<!-- MODAL: EDIÇÃO MASTER TOTAL -->
+<div class="modal fade" id="modalMasterEdit" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="formMasterEdit">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-shield-halved text-warning me-2"></i>Edição Master</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="meCodigo">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Nome</label><input id="meNome" class="form-control form-control-sm"></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">WhatsApp</label><input id="meWhats" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Status Geral</label>
+            <select id="meStatus" class="form-select form-select-sm">
+              <option>PROSPECCAO_TELE</option><option>AGUARDANDO_VISITA</option><option>NA_RECEPCAO</option>
+              <option>EM_ATENDIMENTO</option><option>AGUARDANDO_PEDAGOGICO</option><option>EM_CURSO</option>
+              <option>APROVADO_CERTIFICADO</option><option>CONCLUIDO</option><option>MATRICULADO_PAGO</option>
+              <option>RECAPTURA</option><option>REPROVADO</option>
+            </select>
+          </div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Consultor</label><input id="meConsultor" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Valor Acertado (R$)</label><input id="meValor" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Horário Acertado</label><input id="meHorario" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Login AVA</label><input id="meLogin" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Senha AVA</label><input id="meSenha" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Curso Gratuito</label><input id="meCursoGrat" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Data Início</label><input id="meDataInicio" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Nota Final</label><input type="number" step="0.1" id="meNota" class="form-control form-control-sm"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-educ">Salvar Alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/core.js"></script>
+<script>
+  const USER = requireAuth(['Pedagogico']);
+  let DB = { leads: [], usuarios: [], config: {}, logs: [] };
+  let ACTIVE_TAB = 'relatorios';
+  let CHARTS = [];
+
+  if (USER) {
+    renderNavbar('Master — Relatórios & Controle', 'master.html', 'loadData(true)');
+    loadData();
+  }
+
+  async function loadData(showMsg = false) {
+    const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
+    if (!r.ok) return toast(r.error, 'error');
+    DB = r;
+    renderKPIs();
+    renderTab();
+    if (showMsg) toast('Dados atualizados!', 'success');
+  }
+
+  function switchTab(tab, btn) {
+    ACTIVE_TAB = tab;
+    document.querySelectorAll('#masterTabs .nav-link').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTab();
+  }
+
+  function renderKPIs() {
+    const L = DB.leads;
+    const cards = [
+      { label: 'Total de Leads', val: L.length, icon: 'fa-users' },
+      { label: 'Compareceram', val: L.filter(x => x.Data_Hora_Checkin).length, icon: 'fa-user-check' },
+      { label: 'Matrículas Pagas', val: L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-sack-dollar' },
+      { label: 'Em Recaptura', val: L.filter(x => x.Status_Geral === 'RECAPTURA').length, icon: 'fa-rotate-left' },
+      { label: 'Certificados Emitidos', val: L.filter(x => x.Status_Geral === 'CONCLUIDO').length, icon: 'fa-award' },
+      { label: 'Usuários Ativos', val: DB.usuarios.filter(u => u.Status === 'Ativo').length, icon: 'fa-user-shield' }
+    ];
+    document.getElementById('kpiRow').innerHTML = cards.map(c => `
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card-educ kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small text-muted fw-medium">${c.label}</span>
+            <i class="fa-solid ${c.icon} text-warning"></i>
+          </div>
+          <div class="kpi-value">${c.val}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderTab() {
+    CHARTS.forEach(c => c.destroy()); CHARTS = [];
+    const box = document.getElementById('tabContent');
+
+    if (ACTIVE_TAB === 'relatorios') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Funil Geral do Projeto</h6><canvas id="cFunil" height="210"></canvas></div></div>
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Produtividade Telemarketing</h6><canvas id="cTele" height="210"></canvas></div></div>
+        </div>`;
+      const L = DB.leads;
+      CHARTS.push(new Chart(document.getElementById('cFunil'), {
+        type: 'bar',
+        data: {
+          labels: ['Cadastrados', 'Agendados', 'Compareceram', 'Gratuito', 'Pagos', 'Certificados'],
+          datasets: [{
+            data: [
+              L.length,
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Data_Hora_Checkin).length,
+              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => x.Status_Geral === 'CONCLUIDO').length
+            ],
+            backgroundColor: ['#6c757d', '#ff6b00', '#0d6efd', '#17a2b8', '#d4af37', '#198754']
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      }));
+      CHARTS.push(new Chart(document.getElementById('cTele'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Agendado', 'Sem Retorno', 'Inválido'],
+          datasets: [{
+            data: [
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length,
+              L.filter(x => x.Status_Contato_Tele === 'Inválido').length
+            ],
+            backgroundColor: ['#198754', '#ffc107', '#dc3545']
+          }]
+        }
+      }));
+    }
+    else if (ACTIVE_TAB === 'leads') {
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Base Completa (${DB.leads.length})</h5>
+            <input id="buscaMaster" class="form-control form-control-sm" style="max-width:260px;" placeholder="Buscar nome ou código..." onkeyup="filterRows()">
+          </div>
+          <div class="table-responsive"><table class="table table-hover" id="tblMaster">
+            <thead><tr><th>Código</th><th>Nome / WhatsApp</th><th>Tele / Consultor</th><th>Desfecho / Valor</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>${DB.leads.map(l => `
+              <tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
+                <td class="small">Tele: ${l.Atendente_Tele || '-'}<br>Cons: ${l.Consultor_Responsavel || '-'}</td>
+                <td class="small">${l.Desfecho || '-'} ${l.Valor_Acertado ? `<br><strong>R$ ${l.Valor_Acertado}</strong>` : ''}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td class="text-nowrap">
+                  <button class="btn btn-sm btn-dark btn-icon me-1" title="Edição Master" onclick="openMasterEdit('${l.Codigo_Voucher}')"><i class="fa-solid fa-pen-to-square"></i></button>
+                  <button class="btn btn-sm btn-outline-dark btn-icon me-1" title="Termo de Contemplação" onclick="printContemp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>
+                  <button class="btn btn-sm btn-outline-warning btn-icon" title="Termo de Compromisso" onclick="printComp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-signature"></i></button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum registro.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'usuarios') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Criar Novo Usuário</h6>
+              <form onsubmit="createUser(event)">
+                <input id="nuNome" class="form-control form-control-sm mb-2" placeholder="Nome completo" required>
+                <input id="nuLogin" class="form-control form-control-sm mb-2" placeholder="Login" required>
+                <input id="nuSenha" class="form-control form-control-sm mb-2" placeholder="Senha" required>
+                <select id="nuPerfil" class="form-select form-select-sm mb-3">
+                  <option value="Telemarketing">Telemarketing</option>
+                  <option value="Recepcao">Recepção</option>
+                  <option value="Gerencia">Gerência Comercial</option>
+                  <option value="Consultor">Consultor</option>
+                  <option value="Pedagogico">Pedagógico (Master)</option>
+                </select>
+                <button class="btn btn-educ btn-sm w-100">Criar Acesso</button>
+              </form>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Equipe &amp; Permissões</h6>
+              <div class="table-responsive"><table class="table table-sm table-hover">
+                <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Último Acesso</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody>${DB.usuarios.map(u => `
+                  <tr>
+                    <td class="fw-semibold">${u.Nome}</td><td><code>${u.Login}</code></td><td>${u.Perfil}</td>
+                    <td class="small text-muted">${u.Ultimo_Acesso || '-'}</td>
+                    <td><span class="badge ${u.Status==='Ativo'?'bg-success':'bg-danger'}">${u.Status}</span></td>
+                    <td class="text-nowrap">
+                      <button class="btn btn-sm btn-outline-secondary btn-icon me-1" title="${u.Status==='Ativo'?'Bloquear':'Ativar'}" onclick="toggleUser('${u.ID}','${u.Status==='Ativo'?'Bloqueado':'Ativo'}')">
+                        <i class="fa-solid ${u.Status==='Ativo'?'fa-ban':'fa-check'}"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-warning btn-icon" title="Redefinir senha p/ 1234" onclick="resetPass('${u.ID}')"><i class="fa-solid fa-key"></i></button>
+                    </td>
+                  </tr>`).join('')}
+                </tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'config') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-5">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Regras Globais &amp; PDFs</h6>
+              <form onsubmit="saveConfig(event)">
+                <div class="mb-2"><label class="form-label small fw-semibold">Nota Mínima Certificado</label><input id="cfgNota" class="form-control form-control-sm" value="${DB.config.NOTA_MINIMA || '7.0'}"></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Endereço nos Termos</label><textarea id="cfgEnd" class="form-control form-control-sm" rows="3">${DB.config.ENDERECO_PADRAO || ''}</textarea></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Curso Gratuito Padrão</label><input id="cfgCurso" class="form-control form-control-sm" value="${DB.config.CURSO_GRATUITO_PADRAO || 'Excel 2019'}"></div>
+                <button class="btn btn-educ btn-sm w-100">Salvar Configurações</button>
+              </form>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Log de Auditoria (Tudo que a equipe fez)</h6>
+              <div class="table-responsive" style="max-height:380px;"><table class="table table-sm">
+                <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead>
+                <tbody>${DB.logs.map(g => `<tr><td class="small">${g.Data_Hora}</td><td class="small">${g.Usuario}</td><td><span class="badge bg-light text-dark border">${g.Acao}</span></td><td class="small">${g.Codigo_Afetado}</td><td class="small text-muted">${g.Detalhes}</td></tr>`).join('')}</tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>`;
+    }
+    initTooltips();
+  }
+
+  function filterRows() {
+    const t = buscaMaster.value.toLowerCase();
+    document.querySelectorAll('#tblMaster tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
+  }
+  function printContemp(code) { printTermoContemplacao(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
+  function printComp(code) { printTermoCompromisso(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
+
+  function openMasterEdit(code) {
+    const l = DB.leads.find(x => x.Codigo_Voucher === code);
+    meCodigo.value = code; meNome.value = l.Nome; meWhats.value = l.WhatsApp; meStatus.value = l.Status_Geral;
+    meConsultor.value = l.Consultor_Responsavel || ''; meValor.value = l.Valor_Acertado || ''; meHorario.value = l.Horario_Acertado || '';
+    meLogin.value = l.Login_Aluno || ''; meSenha.value = l.Senha_Aluno || ''; meCursoGrat.value = l.Curso_Gratuito || '';
+    meDataInicio.value = l.Data_Inicio_Gratuito || ''; meNota.value = l.Nota_Final || '';
+    new bootstrap.Modal(document.getElementById('modalMasterEdit')).show();
+  }
+
+  document.getElementById('formMasterEdit').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({
+      action: 'masterEditLead', perfil: USER.perfil, usuario: USER.nome, codigo: meCodigo.value,
+      updates: {
+        Nome: meNome.value, WhatsApp: meWhats.value, Status_Geral: meStatus.value, Consultor_Responsavel: meConsultor.value,
+        Valor_Acertado: meValor.value, Horario_Acertado: meHorario.value, Login_Aluno: meLogin.value, Senha_Aluno: meSenha.value,
+        Curso_Gratuito: meCursoGrat.value, Data_Inicio_Gratuito: meDataInicio.value, Nota_Final: meNota.value
+      }
+    });
+    if (r.ok) { bootstrap.Modal.getInstance(document.getElementById('modalMasterEdit')).hide(); toast('Registro atualizado!', 'success'); loadData(); }
+    else toast(r.error, 'error');
+  });
+
+  async function createUser(e) {
+    e.preventDefault();
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'create', nome: nuNome.value, login: nuLogin.value, senha: nuSenha.value, targetPerfil: nuPerfil.value });
+    if (r.ok) { toast('Usuário criado!', 'success'); loadData(); } else toast(r.error, 'error');
+  }
+  async function toggleUser(id, status) {
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'toggle', targetId: id, status });
+    if (r.ok) { toast(`Usuário alterado para ${status}.`, 'info'); loadData(); }
+  }
+  async function resetPass(id) {
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'resetPass', targetId: id, senha: '1234' });
+    if (r.ok) toast('Senha redefinida para 1234.', 'success');
+  }
+  async function saveConfig(e) {
+    e.preventDefault();
+    const r = await api({ action: 'saveConfig', perfil: USER.perfil, usuario: USER.nome, configs: { NOTA_MINIMA: cfgNota.value, ENDERECO_PADRAO: cfgEnd.value, CURSO_GRATUITO_PADRAO: cfgCurso.value } });
+    if (r.ok) { toast('Configurações salvas!', 'success'); loadData(); }
+  }
+</script>
+</body>
+</html>
