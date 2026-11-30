@@ -67,3 +67,4 @@ body {
 .login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
 .table thead th { background-color: #faf6eb; color: #333; font-weight: 600; font-size: 0.85rem; border-bottom: 2px solid var(--educ-border); }
 .table td { vertical-align: middle; font-size: 0.9rem; }
+.st-PREENCHENDO_FICHA { background: #cfe2ff; color: #084298; }
