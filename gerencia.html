@@ -25,7 +25,6 @@
     <li class="nav-item"><button class="nav-link" onclick="switchTab('recaptura', this)"><i class="fa-solid fa-rotate-left me-1"></i>Recaptura</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('certificados', this)"><i class="fa-solid fa-award me-1"></i>Certificados</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Desempenho &amp; Telemarketing</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('equipe_tele', this)"><i class="fa-solid fa-user-plus me-1"></i>Cadastrar Telemarketing</button></li>
   </ul>
 
   <div id="tabContent"></div>
@@ -41,15 +40,24 @@
 
   if (USER) {
     renderNavbar('Gerência Comercial', 'gerencia.html', 'loadData(true)');
-    loadData();
+    const cached = getCachedData('gerencia');
+    if (cached) {
+      DB = cached;
+      renderKPIs();
+      renderTab();
+    } else {
+      showLoading('tabContent', 'Carregando fila e indicadores comerciais...');
+    }
+    loadData(false);
     setInterval(() => loadData(false, true), 30000);
   }
 
   async function loadData(showMsg = false, silent = false) {
-    const prevRecep = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
+    const prevRecep = (DB.leads || []).filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
     const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
     if (!r.ok) return toast(r.error, 'error');
     DB = r;
+    setCachedData('gerencia', DB);
     const nowRecep = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
     if (silent && nowRecep > prevRecep) toast('Novo visitante acabou de chegar na Recepção!', 'info');
     renderKPIs();
@@ -65,7 +73,7 @@
   }
 
   function renderKPIs() {
-    const L = DB.leads;
+    const L = DB.leads || [];
     const cards = [
       { label: 'Na Recepção Agora', val: L.filter(x => x.Status_Geral === 'NA_RECEPCAO').length, icon: 'fa-bell' },
       { label: 'Em Atendimento', val: L.filter(x => x.Status_Geral === 'EM_ATENDIMENTO').length, icon: 'fa-comments' },
@@ -91,11 +99,11 @@
     const box = document.getElementById('tabContent');
 
     if (ACTIVE_TAB === 'fila') {
-      const ordered = [...DB.leads]
+      const ordered = [...(DB.leads || [])]
         .filter(l => l.Status_Contato_Tele === 'Agendado' || l.Data_Hora_Checkin)
         .sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
 
-      const teleNames = [...new Set(DB.leads.map(l => l.Atendente_Tele).filter(Boolean))];
+      const teleNames = [...new Set((DB.leads || []).map(l => l.Atendente_Tele).filter(Boolean))];
       const teleOpts = teleNames.map(t => `<option value="${t}">${t}</option>`).join('');
 
       box.innerHTML = `
@@ -113,7 +121,7 @@
             <thead><tr><th>Código</th><th>Visitante</th><th>Telemarketing (Origem)</th><th>Visita / Check-in</th><th>Status</th><th>Direcionar</th></tr></thead>
             <tbody>${ordered.map(l => {
               const canAssign = ['NA_RECEPCAO', 'EM_ATENDIMENTO', 'RECAPTURA'].includes(l.Status_Geral);
-              const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
+              const opts = (DB.consultores || []).map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
               return `<tr data-tele="${l.Atendente_Tele || ''}">
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
@@ -128,14 +136,14 @@
         </div>`;
     }
     else if (ACTIVE_TAB === 'recaptura') {
-      const rec = DB.leads.filter(l => l.Status_Geral === 'RECAPTURA');
+      const rec = (DB.leads || []).filter(l => l.Status_Geral === 'RECAPTURA');
       box.innerHTML = `
         <div class="card-educ p-3">
           <h5 class="fw-bold mb-3">Fila de Recaptura (${rec.length})</h5>
           <div class="table-responsive"><table class="table table-hover">
             <thead><tr><th>Código</th><th>Lead</th><th>Tele / Consultor</th><th>Objeção</th><th>Retorno</th><th>Redistribuir</th></tr></thead>
             <tbody>${rec.map(l => {
-              const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
+              const opts = (DB.consultores || []).map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
               return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
@@ -150,7 +158,7 @@
         </div>`;
     }
     else if (ACTIVE_TAB === 'certificados') {
-      const certs = DB.leads.filter(l => ['APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral));
+      const certs = (DB.leads || []).filter(l => ['APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral));
       box.innerHTML = `
         <div class="card-educ p-3">
           <h5 class="fw-bold mb-3">Alunos Aprovados — Certificados (${certs.length})</h5>
@@ -170,7 +178,7 @@
         </div>`;
     }
     else if (ACTIVE_TAB === 'graficos') {
-      const L = DB.leads;
+      const L = DB.leads || [];
       const teleNames = [...new Set([...(DB.teleUsers || []).map(u => u.nome), ...L.map(x => x.Atendente_Tele).filter(Boolean)])];
       const teleRows = teleNames.map(nome => {
         const meus = L.filter(x => x.Atendente_Tele === nome);
@@ -211,7 +219,7 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       }));
 
-      const consLabels = DB.consultores.length ? DB.consultores : ['Sem consultores'];
+      const consLabels = (DB.consultores && DB.consultores.length) ? DB.consultores : ['Sem consultores'];
       CHARTS.push(new Chart(document.getElementById('cCons'), {
         type: 'bar',
         data: {
@@ -223,31 +231,6 @@
         },
         options: { responsive: true, maintainAspectRatio: false }
       }));
-    }
-    else if (ACTIVE_TAB === 'equipe_tele') {
-      box.innerHTML = `
-        <div class="row g-3">
-          <div class="col-lg-4">
-            <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Novo Atendente de Telemarketing</h6>
-              <form onsubmit="createTele(event)">
-                <input id="ntNome" class="form-control form-control-sm mb-2" placeholder="Nome completo (ex: Maria Silva)" required>
-                <input id="ntLogin" class="form-control form-control-sm mb-2" placeholder="Login (ex: maria.tele)" required>
-                <input id="ntSenha" class="form-control form-control-sm mb-3" placeholder="Senha inicial" required>
-                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-user-plus me-1"></i>Cadastrar Atendente</button>
-              </form>
-            </div>
-          </div>
-          <div class="col-lg-8">
-            <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Equipe de Telemarketing Cadastrada</h6>
-              <div class="table-responsive"><table class="table table-sm">
-                <thead><tr><th>Nome</th><th>Login</th><th>Status</th></tr></thead>
-                <tbody>${(DB.teleUsers || []).map(u => `<tr><td class="fw-semibold">${u.nome}</td><td><code>${u.login}</code></td><td><span class="badge ${u.status==='Ativo'?'bg-success':'bg-danger'}">${u.status}</span></td></tr>`).join('')}</tbody>
-              </table></div>
-            </div>
-          </div>
-        </div>`;
     }
     initTooltips();
   }
@@ -272,16 +255,6 @@
   async function emitirCert(codigo) {
     const r = await api({ action: 'issueCertificate', usuario: USER.nome, perfil: USER.perfil, codigo });
     if (r.ok) { toast('Certificado registrado!', 'success'); await loadData(); printCertificado(DB.leads.find(x => x.Codigo_Voucher === codigo)); }
-    else toast(r.error, 'error');
-  }
-
-  async function createTele(e) {
-    e.preventDefault();
-    const r = await api({
-      action: 'manageUser', perfil: USER.perfil, usuario: USER.nome,
-      subAction: 'create', nome: ntNome.value, login: ntLogin.value, senha: ntSenha.value, targetPerfil: 'Telemarketing'
-    });
-    if (r.ok) { toast('Atendente de Telemarketing cadastrado!', 'success'); loadData(); }
     else toast(r.error, 'error');
   }
 </script>
