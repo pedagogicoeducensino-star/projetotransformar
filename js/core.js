@@ -213,3 +213,161 @@ function printCertificado(l) {
     </div>
   `);
 }
+// ==================== MOTOR DE METAS & CONFETES ====================
+const METRICA_LABELS = {
+  ATENDIMENTOS: 'Atendimentos Realizados',
+  MATRICULAS_PAGAS: 'Matrículas Pagas (incl. Combo)',
+  COMBOS: 'Combos (Pago + Gratuito)',
+  LEADS_TELE: 'Leads Cadastrados',
+  AGENDAMENTOS: 'Visitas Agendadas',
+  VISITAS_FEITAS: 'Visitas Comparecidas',
+  CONVERSAO_PAGO_TELE: 'Conversão em Matrícula Paga'
+};
+
+function extractYMD(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return '';
+}
+
+function countMetricForPerson(personName, meta, leads) {
+  const ini = extractYMD(meta.Data_Inicio) || '2000-01-01';
+  const fim = extractYMD(meta.Data_Fim) || '2099-12-31';
+
+  return (leads || []).filter(l => {
+    const isPerson = meta.Setor === 'Consultor'
+      ? l.Consultor_Responsavel === personName
+      : l.Atendente_Tele === personName;
+    if (!isPerson) return false;
+
+    const refDate = extractYMD(l.Data_Hora_Checkin) || extractYMD(l.Data_Cadastro);
+    if (refDate && (refDate < ini || refDate > fim)) return false;
+
+    switch (meta.Metrica) {
+      case 'ATENDIMENTOS': return Boolean(l.Desfecho);
+      case 'MATRICULAS_PAGAS': return ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+      case 'COMBOS': return l.Desfecho === 'PAGO_E_GRATUITO';
+      case 'LEADS_TELE': return true;
+      case 'AGENDAMENTOS': return l.Status_Contato_Tele === 'Agendado';
+      case 'VISITAS_FEITAS': return Boolean(l.Data_Hora_Checkin);
+      case 'CONVERSAO_PAGO_TELE': return ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+      default: return false;
+    }
+  }).length;
+}
+
+function evaluateMeta(meta, leads, teamNames) {
+  const alvo = Number(meta.Quantidade || 1);
+  const pessoas = (meta.Colaborador && meta.Colaborador !== 'TODOS')
+    ? [meta.Colaborador]
+    : [...new Set([
+        ...(teamNames || []),
+        ...(leads || []).map(l => meta.Setor === 'Consultor' ? l.Consultor_Responsavel : l.Atendente_Tele).filter(Boolean)
+      ])];
+
+  const resultados = pessoas.map(nome => {
+    const atual = countMetricForPerson(nome, meta, leads);
+    const pct = Math.min(100, Math.round((atual / alvo) * 100));
+    return { nome, atual, alvo, pct, bateu: atual >= alvo };
+  }).sort((a, b) => b.atual - a.atual);
+
+  return {
+    resultados,
+    ganhadores: resultados.filter(r => r.bateu),
+    encerrada: isPastDate(meta.Data_Fim)
+  };
+}
+
+function fireConfetti() {
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10000;';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#ff6b00', '#d4af37', '#198754', '#0d6efd', '#e83e8c', '#ffc107'];
+  const pieces = Array.from({ length: 130 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height * 0.5,
+    w: 7 + Math.random() * 6,
+    h: 5 + Math.random() * 5,
+    vx: (Math.random() - 0.5) * 4,
+    vy: 3 + Math.random() * 4,
+    rot: Math.random() * 360,
+    vrot: (Math.random() - 0.5) * 10,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  let frame = 0;
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (++frame < 150) requestAnimationFrame(tick);
+    else canvas.remove();
+  }
+  tick();
+}
+
+function renderMyMetas(containerId, user, metas, leads) {
+  const box = document.getElementById(containerId);
+  if (!box || !user) return;
+  const minhas = (metas || []).filter(m =>
+    m.Setor === user.perfil &&
+    (m.Colaborador === 'TODOS' || m.Colaborador === user.nome) &&
+    !isPastDate(m.Data_Fim)
+  );
+  if (!minhas.length) { box.innerHTML = ''; return; }
+
+  let shouldCelebrate = false;
+  box.innerHTML = `<div class="row g-2 mb-3">${minhas.map(m => {
+    const atual = countMetricForPerson(user.nome, m, leads);
+    const alvo = Number(m.Quantidade || 1);
+    const pct = Math.min(100, Math.round((atual / alvo) * 100));
+    const bateu = atual >= alvo;
+
+    if (bateu) {
+      const key = `educ_meta_celebrated_${m.ID_Meta}_${user.id}`;
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, '1');
+        shouldCelebrate = true;
+      }
+    }
+
+    return `<div class="col-md-6 col-xl-4">
+      <div class="card-educ p-3 h-100 ${bateu ? 'meta-batida' : 'meta-card'}">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-bold ${bateu ? 'text-success' : 'text-dark'}">
+            <i class="fa-solid ${bateu ? 'fa-trophy text-warning' : 'fa-bullseye text-warning'} me-1"></i>
+            ${METRICA_LABELS[m.Metrica] || m.Metrica}
+          </span>
+          <span class="badge ${bateu ? 'bg-success' : 'bg-dark'}">${atual} / ${alvo}</span>
+        </div>
+        <div class="progress mb-2" style="height:8px;">
+          <div class="progress-bar ${bateu ? 'bg-success' : 'bg-warning'}" style="width:${pct}%"></div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center small text-muted">
+          <span>Até ${fmtDateBR(m.Data_Fim)}${m.Premio ? ' • ' + m.Premio : ''}</span>
+          ${bateu
+            ? `<button class="btn btn-sm btn-success py-0 px-2" style="font-size:0.72rem;" onclick="fireConfetti()"><i class="fa-solid fa-party-horn me-1"></i>Meta Batida!</button>`
+            : `<span class="fw-semibold">${pct}%</span>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+
+  if (shouldCelebrate) {
+    fireConfetti();
+    toast(`Parabéns, ${user.nome}! Você bateu a sua meta!`, 'success');
+  }
+}
