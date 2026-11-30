@@ -230,7 +230,7 @@
       </div>
       <div class="modal-body">
         <input type="hidden" id="atCodigo">
-        <input type="hidden" id="atModo"> <!-- 'checkin' ou 'consultor' -->
+        <input type="hidden" id="atModo">
         <input type="hidden" id="atNomeLead">
 
         <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 mb-3">
@@ -435,7 +435,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // >>> COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT IMPLANTADO <<<
   const API_URL = 'https://script.google.com/macros/s/AKfycbxcQuoxsqdazUlE6BZIwbBUFFxFKrE-HutHCZZxjThkGNtdIWzPrK4-kNwSPVo76BKH/exec';
 
   let CURRENT_USER = null;
@@ -456,10 +455,6 @@
 
   // --- API CALL (CORS-FRIENDLY) ---
   async function api(payload) {
-    if (API_URL === 'https://script.google.com/macros/s/AKfycbxcQuoxsqdazUlE6BZIwbBUFFxFKrE-HutHCZZxjThkGNtdIWzPrK4-kNwSPVo76BKH/exec') {
-      toast('Configure a constante API_URL no código antes de conectar!', 'error');
-      return { ok: false, error: 'API_URL não configurada' };
-    }
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -798,7 +793,6 @@
         const waLink = `https://wa.me/55${waNum.length <= 9 ? '79' + waNum : waNum}?text=${encodeURIComponent(`Olá ${l.Nome}! Seu código de acesso à gratuidade do Projeto Transformar na Educ Centro de Ensino é *${l.Codigo_Voucher}*.`)}`;
         let btns = '';
 
-        // Botões por perfil (somente ícones + tooltip)
         if (['tele', 'master'].includes(mode)) {
           btns += `<button class="btn btn-sm btn-outline-dark btn-icon me-1" title="Imprimir Termo de Contemplação" onclick="printTermoContemplacao('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>`;
           btns += `<a href="${waLink}" target="_blank" class="btn btn-sm btn-outline-success btn-icon me-1" title="Enviar WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>`;
