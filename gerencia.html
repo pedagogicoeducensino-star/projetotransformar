@@ -68,6 +68,38 @@
     renderTab();
   }
 
+  function getMetaWinDate(personName, meta, leads) {
+    const ini = extractYMD(meta.Data_Inicio) || '2000-01-01';
+    const fim = extractYMD(meta.Data_Fim) || '2099-12-31';
+    const alvo = Math.max(1, Number(meta.Quantidade || 1));
+
+    const datas = (leads || []).filter(l => {
+      const isPerson = meta.Setor === 'Consultor'
+        ? l.Consultor_Responsavel === personName
+        : l.Atendente_Tele === personName;
+      if (!isPerson) return false;
+
+      const refDate = extractYMD(l.Data_Hora_Checkin) || extractYMD(l.Data_Cadastro);
+      if (refDate && (refDate < ini || refDate > fim)) return false;
+
+      switch (meta.Metrica) {
+        case 'ATENDIMENTOS': return Boolean(l.Desfecho);
+        case 'MATRICULAS_PAGAS': return ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+        case 'COMBOS': return l.Desfecho === 'PAGO_E_GRATUITO';
+        case 'LEADS_TELE': return true;
+        case 'AGENDAMENTOS': return l.Status_Contato_Tele === 'Agendado';
+        case 'VISITAS_FEITAS': return Boolean(l.Data_Hora_Checkin);
+        case 'CONVERSAO_PAGO_TELE': return ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+        default: return false;
+      }
+    }).map(l => extractYMD(l.Data_Hora_Checkin) || extractYMD(l.Data_Cadastro))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+
+    const dtConquista = datas[alvo - 1] || datas[datas.length - 1] || extractYMD(meta.Data_Inicio);
+    return dtConquista ? fmtDateBR(dtConquista) : '-';
+  }
+
   function renderKPIs() {
     const L = DB.leads || [];
     const cards = [
@@ -99,7 +131,6 @@
         .filter(l => l.Status_Contato_Tele === 'Agendado' || l.Data_Hora_Checkin)
         .sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
 
-      // Combina todos os Telemarketings ativos + origens existentes
       const teleNames = [...new Set([
         ...(DB.teleUsers || []).map(u => u.nome),
         ...(DB.leads || []).map(l => l.Atendente_Tele).filter(Boolean)
@@ -264,9 +295,23 @@
       }));
     }
     else if (ACTIVE_TAB === 'metas') {
+      const historicoGanhadores = [];
+
       const metasCards = (DB.metas || []).map(m => {
         const team = m.Setor === 'Consultor' ? (DB.consultores || []) : (DB.teleUsers || []).map(u => u.nome);
         const ev = evaluateMeta(m, DB.leads, team);
+
+        ev.ganhadores.forEach(g => {
+          historicoGanhadores.push({
+            dataConquista: getMetaWinDate(g.nome, m, DB.leads),
+            colaborador: g.nome,
+            setor: m.Setor,
+            metaLabel: `${METRICA_LABELS[m.Metrica] || m.Metrica} (${g.atual}/${g.alvo})`,
+            periodo: `${fmtDateBR(m.Data_Inicio)} até ${fmtDateBR(m.Data_Fim)}`,
+            premio: m.Premio || ''
+          });
+        });
+
         const ganhHtml = ev.ganhadores.length
           ? ev.ganhadores.map(g => `<span class="badge bg-success me-1"><i class="fa-solid fa-trophy me-1"></i>${g.nome} (${g.atual}/${g.alvo})</span>`).join('')
           : '<span class="small text-muted">Nenhum ganhador ainda</span>';
@@ -293,8 +338,18 @@
         </div>`;
       }).join('') || '<div class="card-educ p-4 text-center text-muted">Nenhuma meta criada ainda.</div>';
 
+      const histRows = historicoGanhadores.map(h => `
+        <tr data-setor="${h.setor}">
+          <td class="small fw-semibold">${h.dataConquista}</td>
+          <td class="fw-semibold"><i class="fa-solid fa-trophy text-warning me-1"></i>${h.colaborador}</td>
+          <td><span class="badge bg-dark">${h.setor}</span></td>
+          <td class="small">${h.metaLabel}</td>
+          <td class="small text-muted">${h.periodo}</td>
+          <td class="small">${h.premio ? `<span class="badge bg-warning text-dark"><i class="fa-solid fa-gift me-1"></i>${h.premio}</span>` : '<span class="text-muted">-</span>'}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum colaborador atingiu uma meta ainda.</td></tr>';
+
       box.innerHTML = `
-        <div class="row g-3">
+        <div class="row g-3 mb-4">
           <div class="col-lg-4">
             <div class="card-educ p-3">
               <h6 class="fw-bold mb-3"><i class="fa-solid fa-bullseye text-warning me-1"></i>Criar Nova Meta</h6>
@@ -327,12 +382,35 @@
             <h6 class="fw-bold mb-2">Metas Ativas &amp; Ganhadores (${(DB.metas || []).length})</h6>
             ${metasCards}
           </div>
+        </div>
+
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h6 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Histórico de Ganhadores de Metas (${historicoGanhadores.length})</h6>
+            <select id="filtroHistSetor" class="form-select form-select-sm" style="width:auto;" onchange="filterHistMetas()">
+              <option value="">Todos os Setores</option>
+              <option value="Consultor">Consultor Comercial</option>
+              <option value="Telemarketing">Telemarketing</option>
+            </select>
+          </div>
+          <div class="table-responsive"><table class="table table-sm table-hover mb-0" id="tblHistMetas">
+            <thead><tr><th>Data da Conquista</th><th>Ganhador(a)</th><th>Setor</th><th>Meta Atingida</th><th>Período da Meta</th><th>Premiação</th></tr></thead>
+            <tbody>${histRows}</tbody>
+          </table></div>
         </div>`;
 
       lockPastDates(['mtFim']);
       updateMetaOptions();
     }
     initTooltips();
+  }
+
+  function filterHistMetas() {
+    const setor = document.getElementById('filtroHistSetor')?.value || '';
+    document.querySelectorAll('#tblHistMetas tbody tr').forEach(tr => {
+      if (!tr.dataset.setor) return;
+      tr.style.display = (!setor || tr.dataset.setor === setor) ? '' : 'none';
+    });
   }
 
   function updateMetaOptions() {
