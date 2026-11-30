@@ -19,91 +19,16 @@
   <div class="card-educ p-3 mb-3">
     <div class="row g-2 align-items-end">
       <div class="col-md-6">
-        <label class="form-label small fw-semibold"><i class="fa-solid fa-magnifying-glass me-1 text-warning"></i>Buscar Visitante por Código ou Nome</label>
-        <input type="text" id="buscaRecep" class="form-control" placeholder="Digite o código (ex: EDUC01) ou o nome..." onkeyup="filterRows()" autofocus>
+        <label class="form-label small fw-semibold"><i class="fa-solid fa-magnifying-glass me-1 text-warning"></i>Buscar Visitante por Código, Nome ou WhatsApp</label>
+        <input type="text" id="buscaRecep" class="form-control" placeholder="Digite o código (ex: EDUC-4829) ou o nome..." onkeyup="filterRows()" autofocus>
       </div>
       <div class="col-md-6 text-md-end small text-muted">
-        Ao confirmar a chegada, a <strong>Gerência Comercial</strong> e o <strong>Telemarketing</strong> são notificados automaticamente.
+        <strong>Passo 1:</strong> Chegou (entregar ficha) &nbsp;→&nbsp; <strong>Passo 2:</strong> Pronto p/ Atendimento (avisa a Gerência).
       </div>
     </div>
   </div>
 
-  <div class="card-educ p-3">
-    <h5 class="fw-bold mb-3">Fila de Visitantes &amp; Check-in</h5>
-    <div class="table-responsive">
-      <table class="table table-hover" id="tblRecep">
-        <thead><tr><th>Código</th><th>Visitante / WhatsApp</th><th>Telemarketing</th><th>Data Agendada</th><th>Status</th><th>Ação</th></tr></thead>
-        <tbody id="tbodyRecep"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL: CHECK-IN + FICHA PROJETO TRANSFORMAR -->
-<div class="modal fade" id="modalCheckin" tabindex="-1">
-  <div class="modal-dialog modal-xl">
-    <form class="modal-content" id="formCheckin">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-check text-warning me-2"></i>Confirmar Chegada &amp; Ficha Projeto Transformar</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <input type="hidden" id="ckCodigo">
-        <input type="hidden" id="ckNomeLead">
-
-        <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 mb-3">
-          <div><strong id="ckInfoNome"></strong> &nbsp;|&nbsp; Código: <span class="badge bg-dark" id="ckInfoCode"></span></div>
-          <div class="small text-muted" id="ckInfoWhats"></div>
-        </div>
-
-        <h6 class="fw-bold text-uppercase small text-muted mb-2">1. Dados da Ficha Física (Opcional preencher agora ou pelo Consultor)</h6>
-        <div class="row g-3 mb-4">
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold">Área de Interesse</label>
-            <select id="fArea" class="form-select form-select-sm">
-              <option value="">Selecione...</option>
-              <option>Área de Saúde</option><option>Área Administrativa</option>
-              <option>Área Tecnologia da Informação</option><option>Área Comercial</option><option>Área Assistencial</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold">Escolaridade</label>
-            <select id="fEscol" class="form-select form-select-sm">
-              <option value="">Selecione...</option>
-              <option>Ensino Fundamental Incompleto</option><option>Ensino Fundamental Completo</option>
-              <option>Ensino Médio Incompleto</option><option>Ensino Médio Completo</option>
-              <option>Ensino Superior Incompleto</option><option>Ensino Superior Completo</option>
-              <option>Ensino Supletivo EJA Incompleto</option><option>Ensino Supletivo EJA Completo</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label small fw-semibold">Programa do Governo Federal</label>
-            <select id="fProg" class="form-select form-select-sm">
-              <option value="Nenhum">Nenhum</option><option>Bolsa Família</option><option>PROUNI</option>
-              <option>Pé de Meia</option><option>Benefício de Prestação Continuada (BPC)</option>
-              <option>Minha Casa Minha Vida</option><option>Garantia-Safra</option><option>FIES</option>
-            </select>
-          </div>
-          <div class="col-md-3"><label class="form-label small fw-semibold">Possui curso?</label><select id="fCurso" class="form-select form-select-sm"><option value="NÃO">NÃO</option><option value="SIM">SIM</option></select></div>
-          <div class="col-md-3"><label class="form-label small fw-semibold">Qual curso?</label><input id="fQualCurso" class="form-control form-control-sm"></div>
-          <div class="col-md-3"><label class="form-label small fw-semibold">Experiência profissional?</label><select id="fExp" class="form-select form-select-sm"><option value="NÃO">NÃO</option><option value="SIM">SIM</option></select></div>
-          <div class="col-md-3"><label class="form-label small fw-semibold">Qual experiência?</label><input id="fQualExp" class="form-control form-control-sm"></div>
-        </div>
-
-        <div class="border-top pt-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold text-uppercase small text-muted mb-0">2. Indicações da Ficha (Envio automático para o Telemarketing)</h6>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addIndRow()"><i class="fa-solid fa-plus me-1"></i>Adicionar Indicação</button>
-          </div>
-          <div id="indBox" class="row g-2"></div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-educ"><i class="fa-solid fa-bell me-1"></i>Confirmar Chegada e Notificar Gerência</button>
-      </div>
-    </form>
-  </div>
+  <div id="tableBox"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -114,7 +39,15 @@
 
   if (USER) {
     renderNavbar('Recepção & Secretaria', 'recepcao.html', 'loadData(true)');
-    loadData();
+    const cached = getCachedData('recepcao');
+    if (cached) {
+      DB = cached;
+      renderKPIs();
+      renderTable();
+    } else {
+      showLoading('tableBox', 'Carregando visitantes agendados...');
+    }
+    loadData(false);
     setInterval(() => loadData(false), 30000);
   }
 
@@ -122,21 +55,19 @@
     const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
     if (!r.ok) return toast(r.error, 'error');
     DB = r;
+    setCachedData('recepcao', DB);
     renderKPIs();
     renderTable();
-    if (showMsg) toast('Lista atualizada!', 'success');
+    if (showMsg) toast('Lista da recepção atualizada!', 'success');
   }
 
   function renderKPIs() {
-    const ag = DB.leads.filter(l => l.Status_Geral === 'AGUARDANDO_VISITA').length;
-    const rec = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
-    const atend = DB.leads.filter(l => l.Status_Geral === 'EM_ATENDIMENTO').length;
-    const comp = DB.leads.filter(l => l.Data_Hora_Checkin).length;
+    const L = DB.leads || [];
     const cards = [
-      { label: 'Aguardando Chegada', val: ag, icon: 'fa-clock' },
-      { label: 'Na Recepção Agora', val: rec, icon: 'fa-bell' },
-      { label: 'Em Atendimento', val: atend, icon: 'fa-comments' },
-      { label: 'Total Check-ins', val: comp, icon: 'fa-user-check' }
+      { label: 'Aguardando Chegada', val: L.filter(l => l.Status_Geral === 'AGUARDANDO_VISITA').length, icon: 'fa-clock' },
+      { label: 'Preenchendo Ficha', val: L.filter(l => l.Status_Geral === 'PREENCHENDO_FICHA').length, icon: 'fa-file-pen' },
+      { label: 'Pronto p/ Atendimento', val: L.filter(l => l.Status_Geral === 'NA_RECEPCAO').length, icon: 'fa-bell' },
+      { label: 'Em Atendimento', val: L.filter(l => l.Status_Geral === 'EM_ATENDIMENTO').length, icon: 'fa-comments' }
     ];
     document.getElementById('kpiRow').innerHTML = cards.map(c => `
       <div class="col-6 col-md-3">
@@ -151,70 +82,88 @@
   }
 
   function renderTable() {
-    const fila = DB.leads.filter(l => ['AGUARDANDO_VISITA', 'NA_RECEPCAO', 'EM_ATENDIMENTO'].includes(l.Status_Geral));
-    document.getElementById('tbodyRecep').innerHTML = fila.map(l => `
-      <tr>
-        <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
-        <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
-        <td class="small">${l.Atendente_Tele || '-'}</td>
-        <td class="small">${l.Data_Agendada || '-'}</td>
-        <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
-        <td>
-          ${l.Status_Geral === 'AGUARDANDO_VISITA'
-            ? `<button class="btn btn-educ btn-sm" onclick="openCheckin('${l.Codigo_Voucher}')"><i class="fa-solid fa-user-check me-1"></i>Fazer Check-in</button>`
-            : `<span class="small text-success"><i class="fa-solid fa-check me-1"></i>${l.Data_Hora_Checkin || 'Confirmado'}</span>`}
-        </td>
-      </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum visitante agendado.</td></tr>';
+    const order = { PREENCHENDO_FICHA: 1, AGUARDANDO_VISITA: 2, NA_RECEPCAO: 3, EM_ATENDIMENTO: 4 };
+    const fila = (DB.leads || [])
+      .filter(l => ['AGUARDANDO_VISITA', 'PREENCHENDO_FICHA', 'NA_RECEPCAO', 'EM_ATENDIMENTO'].includes(l.Status_Geral))
+      .sort((a, b) => (order[a.Status_Geral] || 9) - (order[b.Status_Geral] || 9));
+
+    document.getElementById('tableBox').innerHTML = `
+      <div class="card-educ p-3">
+        <h5 class="fw-bold mb-3">Fila de Visitantes (${fila.length})</h5>
+        <div class="table-responsive">
+          <table class="table table-hover" id="tblRecep">
+            <thead><tr><th>Código</th><th>Visitante / Contato</th><th>Telemarketing</th><th>Agendamento</th><th>Status</th><th>Ação</th></tr></thead>
+            <tbody>${fila.map(l => {
+              let acao = '';
+              if (l.Status_Geral === 'AGUARDANDO_VISITA') {
+                acao = `<button class="btn btn-warning btn-sm fw-semibold" onclick="markArrived('${l.Codigo_Voucher}', this)">
+                  <i class="fa-solid fa-file-pen me-1"></i>Chegou (Entregar Ficha)
+                </button>`;
+              } else if (l.Status_Geral === 'PREENCHENDO_FICHA') {
+                acao = `<button class="btn btn-success btn-sm fw-semibold" onclick="markReady('${l.Codigo_Voucher}', this)">
+                  <i class="fa-solid fa-bell me-1"></i>Pronto p/ Atendimento
+                </button>`;
+              } else if (l.Status_Geral === 'NA_RECEPCAO') {
+                acao = `<span class="small fw-semibold text-danger"><i class="fa-solid fa-hourglass-half me-1"></i>Gerência avisada</span>`;
+              } else {
+                acao = `<span class="small text-primary"><i class="fa-solid fa-comments me-1"></i>Com ${l.Consultor_Responsavel || 'Consultor'}</span>`;
+              }
+
+              return `<tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td>
+                  <div class="fw-semibold">${l.Nome} ${l.Idade ? `<span class="small text-muted">(${l.Idade} anos)</span>` : ''}</div>
+                  <div class="small text-muted">${l.WhatsApp}${l.Nome_Responsavel ? ` • Resp: <strong>${l.Nome_Responsavel}</strong>` : ''}</div>
+                </td>
+                <td class="small">${l.Atendente_Tele || '-'}</td>
+                <td class="small fw-semibold">${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada ? '• ' + l.Hora_Agendada : ''}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td class="text-nowrap">${acao}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum visitante na fila.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    filterRows();
+  }
+
+  function normalizeText(str) {
+    return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
   function filterRows() {
-    const t = buscaRecep.value.toLowerCase();
-    document.querySelectorAll('#tblRecep tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
+    const t = normalizeText(document.getElementById('buscaRecep')?.value || '');
+    document.querySelectorAll('#tblRecep tbody tr').forEach(tr => {
+      tr.style.display = normalizeText(tr.textContent).includes(t) ? '' : 'none';
+    });
   }
 
-  function addIndRow() {
-    const c = document.getElementById('indBox');
-    if (c.children.length >= 10) return toast('Máximo de 10 indicações.', 'info');
-    const d = document.createElement('div');
-    d.className = 'col-md-6 ind-row';
-    d.innerHTML = `<div class="input-group input-group-sm">
-      <input class="form-control ind-nome" placeholder="Nome do indicado">
-      <input class="form-control ind-ddd" value="79" style="max-width:50px">
-      <input class="form-control ind-whats" placeholder="WhatsApp">
-    </div>`;
-    c.appendChild(d);
-  }
-
-  function openCheckin(code) {
-    const l = DB.leads.find(x => x.Codigo_Voucher === code);
-    ckCodigo.value = code; ckNomeLead.value = l.Nome;
-    ckInfoNome.textContent = l.Nome; ckInfoCode.textContent = code; ckInfoWhats.textContent = l.WhatsApp;
-    document.getElementById('formCheckin').reset();
-    document.getElementById('indBox').innerHTML = '';
-    addIndRow(); addIndRow();
-    new bootstrap.Modal(document.getElementById('modalCheckin')).show();
-  }
-
-  document.getElementById('formCheckin').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const indicacoes = [...document.querySelectorAll('.ind-row')].map(r => ({
-      nome: r.querySelector('.ind-nome').value.trim(),
-      ddd: r.querySelector('.ind-ddd').value.trim(),
-      whatsapp: r.querySelector('.ind-whats').value.trim()
-    })).filter(i => i.nome && i.whatsapp);
-
-    const ficha = {
-      area: fArea.value, escolaridade: fEscol.value, programas: fProg.value,
-      possuiCurso: fCurso.value, qualCurso: fQualCurso.value, possuiExp: fExp.value, qualExp: fQualExp.value
-    };
-
-    const r = await api({ action: 'checkin', usuario: USER.nome, codigo: ckCodigo.value, nomeLead: ckNomeLead.value, ficha, indicacoes });
+  async function markArrived(codigo, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Registrando...';
+    const r = await api({ action: 'markArrived', usuario: USER.nome, codigo });
     if (r.ok) {
-      bootstrap.Modal.getInstance(document.getElementById('modalCheckin')).hide();
-      toast('Check-in confirmado! Gerência notificada.', 'success');
+      toast('Chegada registrada! Entregue a ficha física ao visitante.', 'info');
       loadData();
-    } else toast(r.error, 'error');
-  });
+    } else {
+      toast(r.error, 'error');
+      loadData();
+    }
+  }
+
+  async function markReady(codigo, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Notificando...';
+    const r = await api({ action: 'checkin', usuario: USER.nome, codigo });
+    if (r.ok) {
+      toast('Visitante pronto! Gerência notificada para chamar o Consultor.', 'success');
+      loadData();
+    } else {
+      toast(r.error, 'error');
+      loadData();
+    }
+  }
 </script>
 </body>
 </html>
