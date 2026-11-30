@@ -9,6 +9,9 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link href="css/style.css" rel="stylesheet">
+  <style>
+    .chart-box { position: relative; height: 220px; width: 100%; }
+  </style>
 </head>
 <body>
 <div id="topNav"></div>
@@ -21,7 +24,8 @@
     <li class="nav-item"><button class="nav-link active" onclick="switchTab('fila', this)"><i class="fa-solid fa-people-arrows me-1"></i>Recepção &amp; Distribuição</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('recaptura', this)"><i class="fa-solid fa-rotate-left me-1"></i>Recaptura</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('certificados', this)"><i class="fa-solid fa-award me-1"></i>Certificados</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Gráficos &amp; Desempenho</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Desempenho &amp; Telemarketing</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('equipe_tele', this)"><i class="fa-solid fa-user-plus me-1"></i>Cadastrar Telemarketing</button></li>
   </ul>
 
   <div id="tabContent"></div>
@@ -31,7 +35,7 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Gerencia']);
-  let DB = { leads: [], consultores: [], config: {} };
+  let DB = { leads: [], consultores: [], teleUsers: [], config: {} };
   let ACTIVE_TAB = 'fila';
   let CHARTS = [];
 
@@ -87,28 +91,38 @@
     const box = document.getElementById('tabContent');
 
     if (ACTIVE_TAB === 'fila') {
-      // Ordena colocando quem está NA_RECEPCAO no topo
-      const ordered = [...DB.leads].sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
+      const ordered = [...DB.leads]
+        .filter(l => l.Status_Contato_Tele === 'Agendado' || l.Data_Hora_Checkin)
+        .sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
+
+      const teleNames = [...new Set(DB.leads.map(l => l.Atendente_Tele).filter(Boolean))];
+      const teleOpts = teleNames.map(t => `<option value="${t}">${t}</option>`).join('');
+
       box.innerHTML = `
         <div class="card-educ p-3">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <h5 class="fw-bold mb-0">Distribuição de Atendimentos</h5>
-            <input id="buscaGer" class="form-control form-control-sm" style="max-width:260px;" placeholder="Filtrar nome ou código..." onkeyup="filterRows()">
+            <h5 class="fw-bold mb-0">Visitas &amp; Distribuição para Consultores</h5>
+            <div class="d-flex gap-2 flex-wrap">
+              <select id="filtroTele" class="form-select form-select-sm" style="width:auto;" onchange="filterRows()">
+                <option value="">Todos os Telemarketings</option>${teleOpts}
+              </select>
+              <input id="buscaGer" class="form-control form-control-sm" style="width:220px;" placeholder="Filtrar nome ou código..." onkeyup="filterRows()">
+            </div>
           </div>
           <div class="table-responsive"><table class="table table-hover" id="tblGer">
-            <thead><tr><th>Código</th><th>Visitante / Tele</th><th>Check-in</th><th>Status</th><th>Consultor / Desfecho</th><th>Direcionar</th></tr></thead>
+            <thead><tr><th>Código</th><th>Visitante</th><th>Telemarketing (Origem)</th><th>Visita / Check-in</th><th>Status</th><th>Direcionar</th></tr></thead>
             <tbody>${ordered.map(l => {
               const canAssign = ['NA_RECEPCAO', 'EM_ATENDIMENTO', 'RECAPTURA'].includes(l.Status_Geral);
               const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
-              return `<tr>
+              return `<tr data-tele="${l.Atendente_Tele || ''}">
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
-                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp} • Tele: ${l.Atendente_Tele || '-'}</div></td>
-                <td class="small">${l.Data_Hora_Checkin || '-'}</td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
+                <td><span class="badge bg-light text-dark border"><i class="fa-solid fa-headset text-warning me-1"></i>${l.Atendente_Tele || '-'}</span></td>
+                <td class="small">Ag: ${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada || ''}<br><span class="text-success">${l.Data_Hora_Checkin ? 'Chegou: ' + l.Data_Hora_Checkin : 'Aguardando'}</span></td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
-                <td class="small"><strong>${l.Consultor_Responsavel || 'Sem consultor'}</strong><br>${l.Desfecho ? l.Desfecho + (l.Valor_Acertado ? ' (R$ ' + l.Valor_Acertado + ')' : '') : ''}</td>
-                <td>${canAssign ? `<select class="form-select form-select-sm" style="min-width:150px;" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Selecionar...</option>${opts}</select>` : '<span class="text-muted small">-</span>'}</td>
+                <td>${canAssign ? `<select class="form-select form-select-sm" style="min-width:145px;" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Selecionar...</option>${opts}</select>` : `<span class="small text-muted">${l.Consultor_Responsavel || '-'}</span>`}</td>
               </tr>`;
-            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lead na fila.</td></tr>'}
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma visita agendada ainda.</td></tr>'}
             </tbody>
           </table></div>
         </div>`;
@@ -119,15 +133,15 @@
         <div class="card-educ p-3">
           <h5 class="fw-bold mb-3">Fila de Recaptura (${rec.length})</h5>
           <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Código</th><th>Lead</th><th>Consultor</th><th>Objeção</th><th>Data Retorno</th><th>Redistribuir</th></tr></thead>
+            <thead><tr><th>Código</th><th>Lead</th><th>Tele / Consultor</th><th>Objeção</th><th>Retorno</th><th>Redistribuir</th></tr></thead>
             <tbody>${rec.map(l => {
               const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
               return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
-                <td class="small">${l.Consultor_Responsavel || '-'}</td>
+                <td class="small">Tele: ${l.Atendente_Tele || '-'}<br>Cons: ${l.Consultor_Responsavel || '-'}</td>
                 <td class="small">${l.Motivo_Objecao || '-'}</td>
-                <td class="small fw-semibold text-danger">${l.Data_Recaptura || '-'}</td>
+                <td class="small fw-semibold text-danger">${fmtDateBR(l.Data_Recaptura)}</td>
                 <td><select class="form-select form-select-sm" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Reatribuir...</option>${opts}</select></td>
               </tr>`;
             }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lead em recaptura.</td></tr>'}
@@ -139,9 +153,9 @@
       const certs = DB.leads.filter(l => ['APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral));
       box.innerHTML = `
         <div class="card-educ p-3">
-          <h5 class="fw-bold mb-3">Alunos Aprovados — Emissão de Certificado (${certs.length})</h5>
+          <h5 class="fw-bold mb-3">Alunos Aprovados — Certificados (${certs.length})</h5>
           <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Código</th><th>Aluno</th><th>Consultor Original</th><th>Nota</th><th>Status</th><th>Ação</th></tr></thead>
+            <thead><tr><th>Código</th><th>Aluno</th><th>Consultor</th><th>Nota</th><th>Status</th><th>Ação</th></tr></thead>
             <tbody>${certs.map(l => `
               <tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
@@ -156,20 +170,37 @@
         </div>`;
     }
     else if (ACTIVE_TAB === 'graficos') {
-      box.innerHTML = `
-        <div class="row g-3">
-          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Funil Comercial</h6><canvas id="cFunil" height="210"></canvas></div></div>
-          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Conversão por Consultor</h6><canvas id="cCons" height="210"></canvas></div></div>
-        </div>`;
       const L = DB.leads;
+      const teleNames = [...new Set([...(DB.teleUsers || []).map(u => u.nome), ...L.map(x => x.Atendente_Tele).filter(Boolean)])];
+      const teleRows = teleNames.map(nome => {
+        const meus = L.filter(x => x.Atendente_Tele === nome);
+        const ag = meus.filter(x => x.Status_Contato_Tele === 'Agendado').length;
+        const comp = meus.filter(x => x.Data_Hora_Checkin).length;
+        const sr = meus.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length;
+        const pg = meus.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length;
+        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td>${ag}</td><td>${sr}</td><td class="fw-bold text-primary">${comp}</td><td class="fw-bold text-success">${pg}</td></tr>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="card-educ p-3 mb-3">
+          <h6 class="fw-bold mb-2">Produção por Atendente de Telemarketing</h6>
+          <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+            <thead><tr><th>Atendente</th><th>Contatos</th><th>Agendados</th><th>Sem Retorno</th><th>Compareceram</th><th>Matrículas Pagas</th></tr></thead>
+            <tbody>${teleRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
+          </table></div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Funil Comercial</h6><div class="chart-box"><canvas id="cFunil"></canvas></div></div></div>
+          <div class="col-md-6"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Conversão por Consultor</h6><div class="chart-box"><canvas id="cCons"></canvas></div></div></div>
+        </div>`;
+
       CHARTS.push(new Chart(document.getElementById('cFunil'), {
         type: 'bar',
         data: {
           labels: ['Cadastrados', 'Agendados', 'Compareceram', 'Gratuito', 'Pagos'],
           datasets: [{
             data: [
-              L.length,
-              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.length, L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
               L.filter(x => x.Data_Hora_Checkin).length,
               L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
               L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length
@@ -177,29 +208,58 @@
             backgroundColor: ['#6c757d', '#ff6b00', '#0d6efd', '#17a2b8', '#d4af37']
           }]
         },
-        options: { plugins: { legend: { display: false } } }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       }));
 
       const consLabels = DB.consultores.length ? DB.consultores : ['Sem consultores'];
-      const consAtend = consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c).length);
-      const consPagos = consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c && ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length);
       CHARTS.push(new Chart(document.getElementById('cCons'), {
         type: 'bar',
         data: {
           labels: consLabels,
           datasets: [
-            { label: 'Atendidos', data: consAtend, backgroundColor: '#0d6efd' },
-            { label: 'Pagos', data: consPagos, backgroundColor: '#d4af37' }
+            { label: 'Atendidos', data: consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c).length), backgroundColor: '#0d6efd' },
+            { label: 'Pagos', data: consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c && ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length), backgroundColor: '#d4af37' }
           ]
-        }
+        },
+        options: { responsive: true, maintainAspectRatio: false }
       }));
+    }
+    else if (ACTIVE_TAB === 'equipe_tele') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Novo Atendente de Telemarketing</h6>
+              <form onsubmit="createTele(event)">
+                <input id="ntNome" class="form-control form-control-sm mb-2" placeholder="Nome completo (ex: Maria Silva)" required>
+                <input id="ntLogin" class="form-control form-control-sm mb-2" placeholder="Login (ex: maria.tele)" required>
+                <input id="ntSenha" class="form-control form-control-sm mb-3" placeholder="Senha inicial" required>
+                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-user-plus me-1"></i>Cadastrar Atendente</button>
+              </form>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3">Equipe de Telemarketing Cadastrada</h6>
+              <div class="table-responsive"><table class="table table-sm">
+                <thead><tr><th>Nome</th><th>Login</th><th>Status</th></tr></thead>
+                <tbody>${(DB.teleUsers || []).map(u => `<tr><td class="fw-semibold">${u.nome}</td><td><code>${u.login}</code></td><td><span class="badge ${u.status==='Ativo'?'bg-success':'bg-danger'}">${u.status}</span></td></tr>`).join('')}</tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>`;
     }
     initTooltips();
   }
 
   function filterRows() {
-    const t = buscaGer.value.toLowerCase();
-    document.querySelectorAll('#tblGer tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
+    const t = (document.getElementById('buscaGer')?.value || '').toLowerCase();
+    const tele = document.getElementById('filtroTele')?.value || '';
+    document.querySelectorAll('#tblGer tbody tr').forEach(tr => {
+      const okTxt = tr.textContent.toLowerCase().includes(t);
+      const okTele = !tele || tr.dataset.tele === tele;
+      tr.style.display = (okTxt && okTele) ? '' : 'none';
+    });
   }
 
   async function assign(codigo, consultor) {
@@ -211,11 +271,18 @@
 
   async function emitirCert(codigo) {
     const r = await api({ action: 'issueCertificate', usuario: USER.nome, perfil: USER.perfil, codigo });
-    if (r.ok) {
-      toast('Certificado registrado!', 'success');
-      await loadData();
-      printCertificado(DB.leads.find(x => x.Codigo_Voucher === codigo));
-    } else toast(r.error, 'error');
+    if (r.ok) { toast('Certificado registrado!', 'success'); await loadData(); printCertificado(DB.leads.find(x => x.Codigo_Voucher === codigo)); }
+    else toast(r.error, 'error');
+  }
+
+  async function createTele(e) {
+    e.preventDefault();
+    const r = await api({
+      action: 'manageUser', perfil: USER.perfil, usuario: USER.nome,
+      subAction: 'create', nome: ntNome.value, login: ntLogin.value, senha: ntSenha.value, targetPerfil: 'Telemarketing'
+    });
+    if (r.ok) { toast('Atendente de Telemarketing cadastrado!', 'success'); loadData(); }
+    else toast(r.error, 'error');
   }
 </script>
 </body>
