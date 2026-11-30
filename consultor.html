@@ -15,10 +15,14 @@
     .chip-btn {
       border: 1px solid #d9d3c3; background: #fff; color: #444;
       padding: 5px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 500;
-      cursor: pointer; transition: all 0.15s;
+      cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
     }
     .chip-btn:hover { border-color: var(--educ-orange); color: var(--educ-orange); }
     .chip-btn.active { background: var(--educ-orange); border-color: var(--educ-orange); color: #fff; }
+    .rank-badge {
+      background: #fff; color: var(--educ-orange); font-weight: 700; font-size: 0.7rem;
+      width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    }
     .desf-card {
       border: 2px solid #e5dfd0; border-radius: 10px; padding: 10px 12px;
       cursor: pointer; transition: all 0.15s; background: #fff; text-align: center; height: 100%;
@@ -26,6 +30,12 @@
     .desf-card:hover { border-color: var(--educ-orange); }
     .desf-card.active { border-color: var(--educ-orange); background: #fff6ed; box-shadow: 0 3px 10px rgba(255,107,0,0.12); }
     .desf-card i { font-size: 1.2rem; display: block; margin-bottom: 4px; }
+    .rec-box { background: #fffaf2; border: 1px dashed var(--educ-orange); border-radius: 10px; padding: 12px; }
+    .rec-course {
+      background: #fff; border: 1px solid #e5d8c0; border-radius: 8px; padding: 4px 10px;
+      font-size: 0.8rem; cursor: pointer; display: inline-block; margin: 2px 4px 2px 0; transition: 0.15s;
+    }
+    .rec-course:hover { background: var(--educ-orange); color: #fff; border-color: var(--educ-orange); }
   </style>
 </head>
 <body>
@@ -61,15 +71,25 @@
             <span class="badge bg-dark ms-2" id="atInfoCode"></span>
             <span class="small text-muted ms-2" id="atInfoResp"></span>
           </div>
-          <div class="small text-muted" id="atInfoWhats"></div>
+          <div>
+            <a id="btnWhatsProposta" href="#" target="_blank" class="btn btn-success btn-sm fw-semibold">
+              <i class="fa-brands fa-whatsapp me-1"></i>Enviar Proposta no WhatsApp
+            </a>
+          </div>
         </div>
 
         <!-- 1. FICHA CLICÁVEL -->
-        <h6 class="fw-bold text-uppercase small text-muted mb-3">1. Conferência da Ficha (Toque para selecionar)</h6>
+        <h6 class="fw-bold text-uppercase small text-muted mb-3">1. Conferência da Ficha (Clique para selecionar)</h6>
 
         <div class="mb-3">
-          <label class="form-label small fw-semibold mb-1">Área de Interesse</label>
+          <label class="form-label small fw-semibold mb-1">Área de Interesse <span class="text-muted fw-normal">(clique na ordem de preferência: 1º, 2º, 3º...)</span></label>
           <div id="chipsArea" class="chip-group"></div>
+        </div>
+
+        <!-- TRIAGEM AUTOMÁTICA DE CURSOS POR ÁREA -->
+        <div id="boxRecomendacoes" class="rec-box mb-3 d-none">
+          <div class="small fw-bold text-dark mb-2"><i class="fa-solid fa-lightbulb text-warning me-1"></i>Cursos Educ Indicados para este Perfil <span class="fw-normal text-muted">(clique em um curso para selecionar na matrícula)</span></div>
+          <div id="listaRecomendacoes"></div>
         </div>
 
         <div class="mb-3">
@@ -78,7 +98,7 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label small fw-semibold mb-1">Programa do Governo Federal</label>
+          <label class="form-label small fw-semibold mb-1">Programa do Governo Federal <span class="text-muted fw-normal">(pode marcar mais de um)</span></label>
           <div id="chipsProg" class="chip-group"></div>
         </div>
 
@@ -110,14 +130,14 @@
               <div class="desf-card" data-val="MATRICULADO_PAGO" onclick="selectDesfecho('MATRICULADO_PAGO')">
                 <i class="fa-solid fa-sack-dollar text-warning"></i>
                 <div class="small fw-bold">Matrícula Paga</div>
-                <div class="text-muted" style="font-size:0.72rem;">Fechou curso pago</div>
+                <div class="text-muted" style="font-size:0.72rem;">Gera Ocorrência CGD</div>
               </div>
             </div>
             <div class="col-6 col-md-3">
               <div class="desf-card" data-val="PAGO_E_GRATUITO" onclick="selectDesfecho('PAGO_E_GRATUITO')">
                 <i class="fa-solid fa-star text-success"></i>
                 <div class="small fw-bold">Combo (Pago + Grat.)</div>
-                <div class="text-muted" style="font-size:0.72rem;">Os dois juntos</div>
+                <div class="text-muted" style="font-size:0.72rem;">Gera Ocorrência CGD</div>
               </div>
             </div>
             <div class="col-6 col-md-3">
@@ -129,11 +149,20 @@
             </div>
           </div>
 
-          <!-- Campos Pago -->
+          <!-- Campos Pago (Curso Contratado + Valor + Tipo Mensalista/Acelerado) -->
           <div class="row g-2 bg-light p-3 rounded border mb-2 d-none" id="boxPago">
-            <div class="col-md-5"><label class="form-label small fw-semibold">Curso Contratado</label><input id="atCursoPago" class="form-control form-control-sm"></div>
-            <div class="col-md-3"><label class="form-label small fw-semibold">Valor Acertado (R$)</label><input id="atValor" class="form-control form-control-sm" placeholder="199,00"></div>
-            <div class="col-md-4"><label class="form-label small fw-semibold">Horário Acertado</label><input id="atHorarioPago" class="form-control form-control-sm" placeholder="Sáb 08h-12h"></div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">Curso Contratado *</label>
+              <select id="atCursoPago" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Valor Acertado (R$)</label>
+              <input id="atValor" class="form-control form-control-sm" placeholder="Ex: 199,00">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold mb-1">Modalidade</label>
+              <div id="chipsTipoMat" class="chip-group"></div>
+            </div>
           </div>
 
           <!-- Campos Gratuito -->
@@ -177,25 +206,50 @@
   </div>
 </div>
 
+<!-- MODAL: OCORRÊNCIA CGD -->
+<div class="modal fade" id="modalCGD" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h6 class="modal-title fw-bold"><i class="fa-solid fa-copy text-warning me-2"></i>Ocorrência Pronta para Colar no CGD</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <textarea id="txtOcorrenciaCGD" class="form-control form-control-sm" rows="11" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>
+        <button type="button" class="btn btn-educ btn-sm" onclick="copyCGD()"><i class="fa-solid fa-copy me-1"></i>Copiar Ocorrência</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Consultor']);
-  let DB = { leads: [], config: {} };
+  let DB = { leads: [], cursosPagos: [], config: {} };
   let ACTIVE_TAB = 'atendimentos';
 
-  // Estado dos campos clicáveis do modal
   let FORM = {
-    area: '', escolaridade: '', programas: 'Nenhum',
-    possuiCurso: 'NÃO', possuiExp: 'NÃO',
-    desfecho: 'APENAS_GRATUITO', diaGratuito: 'Terça-feira', motivoObjecao: 'Vai pensar / Falar com família'
+    areas: [],
+    escolaridade: '',
+    programas: ['Nenhum'],
+    possuiCurso: 'NÃO',
+    possuiExp: 'NÃO',
+    desfecho: 'APENAS_GRATUITO',
+    tipoMatricula: 'Mensalista',
+    diaGratuito: 'Terça-feira',
+    motivoObjecao: 'Vai pensar / Falar com família'
   };
 
   const OPTS = {
-    area: ['Área de Saúde', 'Área Administrativa', 'Área Tecnologia da Informação', 'Área Comercial', 'Área Assistencial'],
+    areas: ['Área Administrativa', 'Área da Saúde', 'Área de Design', 'Área Tecnológica', 'Área de Mídia Digital'],
     escolaridade: ['Fundamental Incompleto', 'Fundamental Completo', 'Médio Incompleto', 'Médio Completo', 'Superior Incompleto', 'Superior Completo', 'EJA Incompleto', 'EJA Completo'],
     programas: ['Nenhum', 'Bolsa Família', 'PROUNI', 'Pé de Meia', 'BPC', 'Minha Casa Minha Vida', 'Garantia-Safra', 'FIES'],
     simNao: ['NÃO', 'SIM'],
+    tipoMat: ['Mensalista', 'Acelerado'],
     dias: ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'],
     objecao: ['Vai pensar / Falar com família', 'Sem tempo no momento', 'Questão financeira', 'Não tinha o curso desejado', 'Outro']
   };
@@ -235,6 +289,92 @@
     renderTab();
   }
 
+  function buildWhatsProposta(l) {
+    const nome = String(l.Nome || '').trim().split(' ')[0];
+    const msg =
+      `Olá, ${nome}! Tudo bem? \u{1F60A}\n\n` +
+      `Foi muito bom receber sua visita aqui na *Educ Centro de Ensino!* Esperamos que tenha gostado de conhecer nossa estrutura e as oportunidades de qualificação profissional que preparamos para você.\n\n` +
+      `Passando para saber: você conseguiu pensar melhor sobre a oportunidade de iniciar seu curso com a gente? \u{1F4DA}\n\n` +
+      `Não queremos que você deixe essa oportunidade passar! Nosso objetivo é ajudar você a desenvolver novas habilidades, adquirir conhecimentos e se preparar melhor para o mercado de trabalho.\n\n` +
+      `\u{1F4AC} *Ficou com alguma dúvida sobre o curso, horários ou condições de matrícula?* Estamos à disposição para ajudar!\n\n` +
+      `Será um prazer ter você como nosso aluno(a). \u2764\uFE0F\n\n` +
+      `*Educ Centro de Ensino*\n` +
+      `Sua formação é o primeiro passo para novas conquistas!`;
+
+    const waNum = String(l.WhatsApp || '').replace(/\D/g, '');
+    const full = (waNum.startsWith('55') && waNum.length >= 12) ? waNum : '55' + (waNum.length <= 9 ? '79' + waNum : waNum);
+    return `https://api.whatsapp.com/send?phone=${full}&text=${encodeURIComponent(msg)}`;
+  }
+
+  // --- ÁREAS COM RANKING NUMÉRICO (1, 2, 3...) + RECOMENDAÇÕES ---
+  function toggleArea(area) {
+    const idx = FORM.areas.indexOf(area);
+    if (idx >= 0) FORM.areas.splice(idx, 1);
+    else FORM.areas.push(area);
+    renderAreasAndRecs();
+  }
+
+  function renderAreasAndRecs() {
+    document.getElementById('chipsArea').innerHTML = OPTS.areas.map(a => {
+      const pos = FORM.areas.indexOf(a);
+      const active = pos >= 0 ? 'active' : '';
+      const badge = pos >= 0 ? `<span class="rank-badge">${pos + 1}</span>` : '';
+      return `<button type="button" class="chip-btn ${active}" onclick="toggleArea('${a}')">${badge}${a}</button>`;
+    }).join('');
+
+    const box = document.getElementById('boxRecomendacoes');
+    const lista = document.getElementById('listaRecomendacoes');
+    if (!FORM.areas.length) {
+      box.classList.add('d-none');
+      return;
+    }
+
+    const html = FORM.areas.map((area, idx) => {
+      const cursosDaArea = (DB.cursosPagos || []).filter(c => c.Area === area);
+      if (!cursosDaArea.length) return '';
+      return `<div class="mb-2">
+        <div class="small fw-semibold text-muted mb-1">${idx + 1}ª preferência — ${area}:</div>
+        <div>${cursosDaArea.map(c => `<span class="rec-course" onclick="pickRecommendedCourse('${c.Nome_Curso.replace(/'/g,"\\'")}')"><i class="fa-solid fa-check-double text-warning me-1"></i>${c.Nome_Curso}</span>`).join('')}</div>
+      </div>`;
+    }).join('');
+
+    if (html) {
+      lista.innerHTML = html;
+      box.classList.remove('d-none');
+    } else {
+      box.classList.add('d-none');
+    }
+  }
+
+  function pickRecommendedCourse(nomeCurso) {
+    if (!['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(FORM.desfecho)) {
+      selectDesfecho('PAGO_E_GRATUITO');
+    }
+    document.getElementById('atCursoPago').value = nomeCurso;
+    toast(`Curso "${nomeCurso}" selecionado na matrícula!`, 'info');
+  }
+
+  // --- PROGRAMAS DO GOVERNO (MÚLTIPLA ESCOLHA) ---
+  function toggleProg(prog) {
+    if (prog === 'Nenhum') {
+      FORM.programas = ['Nenhum'];
+    } else {
+      FORM.programas = FORM.programas.filter(p => p !== 'Nenhum');
+      const idx = FORM.programas.indexOf(prog);
+      if (idx >= 0) FORM.programas.splice(idx, 1);
+      else FORM.programas.push(prog);
+      if (!FORM.programas.length) FORM.programas = ['Nenhum'];
+    }
+    renderProgs();
+  }
+
+  function renderProgs() {
+    document.getElementById('chipsProg').innerHTML = OPTS.programas.map(p => {
+      const active = FORM.programas.includes(p) ? 'active' : '';
+      return `<button type="button" class="chip-btn ${active}" onclick="toggleProg('${p.replace(/'/g,"\\'")}')">${p}</button>`;
+    }).join('');
+  }
+
   function renderChips(containerId, list, currentVal, onSelect) {
     document.getElementById(containerId).innerHTML = list.map(val => {
       const active = val === currentVal ? 'active' : '';
@@ -242,11 +382,10 @@
     }).join('');
   }
 
-  function setArea(v) { FORM.area = v; renderChips('chipsArea', OPTS.area, v, 'setArea'); }
   function setEscol(v) { FORM.escolaridade = v; renderChips('chipsEscol', OPTS.escolaridade, v, 'setEscol'); }
-  function setProg(v) { FORM.programas = v; renderChips('chipsProg', OPTS.programas, v, 'setProg'); }
   function setDia(v) { FORM.diaGratuito = v; renderChips('chipsDia', OPTS.dias, v, 'setDia'); }
   function setObj(v) { FORM.motivoObjecao = v; renderChips('chipsObjecao', OPTS.objecao, v, 'setObj'); }
+  function setTipoMat(v) { FORM.tipoMatricula = v; renderChips('chipsTipoMat', OPTS.tipoMat, v, 'setTipoMat'); }
 
   function setCurso(v) {
     FORM.possuiCurso = v;
@@ -267,9 +406,45 @@
     document.querySelectorAll('#desfCards .desf-card').forEach(el => {
       el.classList.toggle('active', el.dataset.val === v);
     });
-    boxPago.classList.toggle('d-none', !(v === 'MATRICULADO_PAGO' || v === 'PAGO_E_GRATUITO'));
+    const isPago = (v === 'MATRICULADO_PAGO' || v === 'PAGO_E_GRATUITO');
+    boxPago.classList.toggle('d-none', !isPago);
+    atCursoPago.required = isPago;
     boxGratuito.classList.toggle('d-none', !(v === 'APENAS_GRATUITO' || v === 'PAGO_E_GRATUITO'));
     boxRecap.classList.toggle('d-none', v !== 'RECAPTURA');
+  }
+
+  function buildOcorrenciaCGD(l) {
+    const tipoDesc = l.Desfecho === 'PAGO_E_GRATUITO'
+      ? 'Combo (Matrícula Paga + Curso Gratuito)'
+      : 'Matrícula Paga Direta';
+    let txt = `OCORRÊNCIA — PROJETO TRANSFORMAR (EDUC CENTRO DE ENSINO)\n`;
+    txt += `Data: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}\n`;
+    txt += `Código de Acesso: ${l.Codigo_Voucher}\n`;
+    txt += `Aluno(a): ${l.Nome}\n`;
+    if (l.Nome_Responsavel) txt += `Responsável: ${l.Nome_Responsavel}\n`;
+    txt += `WhatsApp: ${l.WhatsApp}\n`;
+    txt += `Consultor: ${l.Consultor_Responsavel || USER.nome} | Telemarketing: ${l.Atendente_Tele || '-'}\n`;
+    txt += `Desfecho: ${tipoDesc}\n`;
+    txt += `Curso Contratado: ${l.Curso_Contratado || '-'}\n`;
+    txt += `Modalidade: ${l.Tipo_Matricula || 'Mensalista'}\n`;
+    txt += `Valor Acertado: R$ ${l.Valor_Acertado || '-'}\n`;
+    if (l.Desfecho === 'PAGO_E_GRATUITO') {
+      txt += `Curso Gratuito Incluso: ${l.Curso_Gratuito || '-'} | Início: ${fmtDateBR(l.Data_Inicio_Gratuito)} | ${l.Dia_Gratuito || ''} (${l.Horario_Gratuito || ''})\n`;
+    }
+    return txt;
+  }
+
+  function openCGDModal(code) {
+    const l = DB.leads.find(x => x.Codigo_Voucher === code);
+    if (!l) return;
+    document.getElementById('txtOcorrenciaCGD').value = buildOcorrenciaCGD(l);
+    new bootstrap.Modal(document.getElementById('modalCGD')).show();
+  }
+
+  function copyCGD() {
+    const ta = document.getElementById('txtOcorrenciaCGD');
+    ta.select();
+    navigator.clipboard.writeText(ta.value).then(() => toast('Ocorrência copiada! Pode colar no CGD.', 'success'));
   }
 
   function renderKPIs() {
@@ -304,22 +479,29 @@
             <span class="small text-muted">Clique no nome do cliente para abrir a ficha e atender.</span>
           </div>
           <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Código</th><th>Visitante (Clique p/ Atender)</th><th>Perfil / Ficha</th><th>Desfecho / Detalhes</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>${(DB.leads || []).map(l => `
-              <tr>
+            <thead><tr><th>Código</th><th>Visitante (Clique p/ Atender)</th><th>Interesses</th><th>Desfecho / Detalhes</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>${(DB.leads || []).map(l => {
+              const temPago = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+              return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td>
                   <a class="lead-link fw-bold" onclick="openAtend('${l.Codigo_Voucher}')">${l.Nome}</a>
                   <div class="small text-muted">${l.WhatsApp}${l.Nome_Responsavel ? ` • Resp: ${l.Nome_Responsavel}` : ''}</div>
                 </td>
                 <td class="small">${l.Area_Interesse || '<span class="text-muted">Pendente</span>'}<br><span class="text-muted">${l.Escolaridade || ''}</span></td>
-                <td class="small">${l.Desfecho ? `<strong>${l.Desfecho}</strong>` : '<span class="text-muted">Aguardando</span>'} ${l.Data_Inicio_Gratuito ? `<br>Início: ${fmtDateBR(l.Data_Inicio_Gratuito)}` : ''} ${l.Valor_Acertado ? `<br>R$ ${l.Valor_Acertado}` : ''}</td>
+                <td class="small">
+                  ${l.Desfecho ? `<strong>${l.Desfecho}</strong>` : '<span class="text-muted">Aguardando</span>'}
+                  ${l.Curso_Contratado ? `<br>${l.Curso_Contratado} (${l.Tipo_Matricula || 'Mensalista'}) • R$ ${l.Valor_Acertado || '-'}` : ''}
+                  ${l.Data_Inicio_Gratuito ? `<br>Gratuito: ${fmtDateBR(l.Data_Inicio_Gratuito)}` : ''}
+                </td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td class="text-nowrap">
                   <button class="btn btn-sm btn-educ btn-icon me-1" title="Abrir Ficha e Atender" onclick="openAtend('${l.Codigo_Voucher}')"><i class="fa-solid fa-clipboard-check"></i></button>
+                  ${temPago ? `<button class="btn btn-sm btn-dark btn-icon me-1" title="Copiar Ocorrência CGD" onclick="openCGDModal('${l.Codigo_Voucher}')"><i class="fa-solid fa-copy"></i></button>` : ''}
                   ${l.Data_Inicio_Gratuito ? `<button class="btn btn-sm btn-outline-warning btn-icon" title="Imprimir Termo de Compromisso" onclick="printComp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-signature"></i></button>` : ''}
                 </td>
-              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum atendimento direcionado ainda.</td></tr>'}
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum atendimento direcionado ainda.</td></tr>'}
             </tbody>
           </table></div>
         </div>`;
@@ -331,21 +513,17 @@
           <h5 class="fw-bold mb-3">Minha Fila de Recaptura (${rec.length})</h5>
           <div class="table-responsive"><table class="table table-hover">
             <thead><tr><th>Código</th><th>Lead</th><th>Motivo da Objeção</th><th>Data Retorno</th><th>Ações</th></tr></thead>
-            <tbody>${rec.map(l => {
-              const waNum = String(l.WhatsApp || '').replace(/\D/g, '');
-              const full = (waNum.startsWith('55') && waNum.length >= 12) ? waNum : '55' + (waNum.length <= 9 ? '79' + waNum : waNum);
-              const wa = `https://api.whatsapp.com/send?phone=${full}&text=${encodeURIComponent(`Olá ${l.Nome}, tudo bem? Aqui é da Educ Centro de Ensino, combinamos de retomar nossa conversa sobre o Projeto Transformar!`)}`;
-              return `<tr>
+            <tbody>${rec.map(l => `
+              <tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td><a class="lead-link fw-semibold" onclick="openAtend('${l.Codigo_Voucher}')">${l.Nome}</a><div class="small text-muted">${l.WhatsApp}</div></td>
                 <td class="small">${l.Motivo_Objecao || '-'}</td>
                 <td class="small fw-semibold text-danger">${fmtDateBR(l.Data_Recaptura)}</td>
                 <td class="text-nowrap">
-                  <a href="${wa}" target="_blank" class="btn btn-sm btn-outline-success btn-icon me-1" title="Chamar no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                  <a href="${buildWhatsProposta(l)}" target="_blank" class="btn btn-sm btn-outline-success btn-icon me-1" title="Enviar Proposta no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
                   <button class="btn btn-sm btn-educ btn-icon" title="Atualizar Desfecho" onclick="openAtend('${l.Codigo_Voucher}')"><i class="fa-solid fa-clipboard-check"></i></button>
                 </td>
-              </tr>`;
-            }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhum lead em recaptura.</td></tr>'}
+              </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhum lead em recaptura.</td></tr>'}
             </tbody>
           </table></div>
         </div>`;
@@ -394,15 +572,30 @@
   function openAtend(code) {
     const l = DB.leads.find(x => x.Codigo_Voucher === code);
     if (!l) return;
+
+    // Popula dropdown de cursos pagos cadastrados pelo Pedagógico
+    const cursosOpts = (DB.cursosPagos || []).map(c => `<option value="${c.Nome_Curso}">${c.Nome_Curso}</option>`).join('');
+    document.getElementById('atCursoPago').innerHTML = '<option value="">Selecione o curso...</option>' + cursosOpts;
+
     atCodigo.value = code; atNomeLead.value = l.Nome;
     atInfoNome.textContent = l.Nome + (l.Idade ? ` (${l.Idade} anos)` : '');
     atInfoCode.textContent = code;
-    atInfoWhats.textContent = l.WhatsApp;
-    atInfoResp.textContent = l.Nome_Responsavel ? `Responsável: ${l.Nome_Responsavel}` : '';
+    atInfoResp.textContent = l.Nome_Responsavel ? `• Resp: ${l.Nome_Responsavel}` : '';
+    document.getElementById('btnWhatsProposta').href = buildWhatsProposta(l);
 
-    setArea(l.Area_Interesse || '');
+    // Reconstrói áreas (ex: "1º Área Administrativa, 2º Área da Saúde")
+    FORM.areas = String(l.Area_Interesse || '')
+      .split(',')
+      .map(s => s.replace(/^\s*\d+[º°]\s*/, '').trim())
+      .filter(s => OPTS.areas.includes(s));
+    renderAreasAndRecs();
+
+    // Reconstrói programas (múltipla escolha)
+    const progsSaved = String(l.Programas_Governo || 'Nenhum').split(',').map(s => s.trim()).filter(Boolean);
+    FORM.programas = progsSaved.length ? progsSaved : ['Nenhum'];
+    renderProgs();
+
     setEscol(l.Escolaridade || '');
-    setProg(l.Programas_Governo || 'Nenhum');
     fQualCurso.value = l.Qual_Curso || '';
     setCurso(l.Possui_Curso || 'NÃO');
     fQualExp.value = l.Qual_Exp || '';
@@ -410,7 +603,8 @@
 
     atCursoPago.value = l.Curso_Contratado || '';
     atValor.value = l.Valor_Acertado || '';
-    atHorarioPago.value = l.Horario_Acertado || '';
+    setTipoMat(l.Tipo_Matricula || 'Mensalista');
+
     atCursoGrat.value = l.Curso_Gratuito || DB.config.CURSO_GRATUITO_PADRAO || 'Excel 2019';
     atHoraGrat.value = l.Horario_Gratuito || '11:00 às 12:00';
     atDataInicio.value = toInputDate(l.Data_Inicio_Gratuito);
@@ -443,20 +637,27 @@
       };
     }).filter(i => i.nome && i.whatsapp);
 
+    const areasStr = FORM.areas.map((a, i) => `${i + 1}º ${a}`).join(', ');
+    const progsStr = FORM.programas.join(', ');
+    const code = atCodigo.value;
+    const isPago = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(FORM.desfecho);
+
     const btn = document.getElementById('btnSaveAtend');
     btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Salvando...';
 
     const r = await api({
       action: 'saveAtendimento', usuario: USER.nome, perfil: USER.perfil,
-      codigo: atCodigo.value, nomeLead: atNomeLead.value,
+      codigo: code, nomeLead: atNomeLead.value,
       ficha: {
-        area: FORM.area, escolaridade: FORM.escolaridade, programas: FORM.programas,
+        area: areasStr, escolaridade: FORM.escolaridade, programas: progsStr,
         possuiCurso: FORM.possuiCurso, qualCurso: fQualCurso.value,
         possuiExp: FORM.possuiExp, qualExp: fQualExp.value
       },
       indicacoes,
       desfecho: FORM.desfecho,
-      cursoContratado: atCursoPago.value, valorAcertado: atValor.value, horarioAcertado: atHorarioPago.value,
+      cursoContratado: isPago ? atCursoPago.value : '',
+      valorAcertado: isPago ? atValor.value : '',
+      tipoMatricula: isPago ? FORM.tipoMatricula : '',
       motivoObjecao: FORM.motivoObjecao, dataRecaptura: atDataRecap.value,
       cursoGratuito: atCursoGrat.value, diaGratuito: FORM.diaGratuito,
       horarioGratuito: atHoraGrat.value, dataInicioGratuito: atDataInicio.value
@@ -465,8 +666,9 @@
     btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Salvar Atendimento';
     if (r.ok) {
       bootstrap.Modal.getInstance(document.getElementById('modalAtend')).hide();
-      toast('Atendimento e ficha salvos com sucesso!', 'success');
-      loadData();
+      toast('Atendimento salvo com sucesso!', 'success');
+      await loadData();
+      if (isPago) openCGDModal(code);
     } else toast(r.error, 'error');
   });
 
