@@ -24,7 +24,8 @@
     <li class="nav-item"><button class="nav-link active" onclick="switchTab('fila', this)"><i class="fa-solid fa-people-arrows me-1"></i>Recepção &amp; Distribuição</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('recaptura', this)"><i class="fa-solid fa-rotate-left me-1"></i>Recaptura</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('certificados', this)"><i class="fa-solid fa-award me-1"></i>Certificados</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Desempenho &amp; Telemarketing</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Relatórios e Desempenhos</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('metas', this)"><i class="fa-solid fa-bullseye me-1"></i>Gerenciamento de Metas</button></li>
   </ul>
 
   <div id="tabContent"></div>
@@ -34,20 +35,15 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Gerencia']);
-  let DB = { leads: [], consultores: [], teleUsers: [], config: {} };
+  let DB = { leads: [], consultores: [], teleUsers: [], metas: [], config: {} };
   let ACTIVE_TAB = 'fila';
   let CHARTS = [];
 
   if (USER) {
     renderNavbar('Gerência Comercial', 'gerencia.html', 'loadData(true)');
     const cached = getCachedData('gerencia');
-    if (cached) {
-      DB = cached;
-      renderKPIs();
-      renderTab();
-    } else {
-      showLoading('tabContent', 'Carregando fila e indicadores comerciais...');
-    }
+    if (cached) { DB = cached; renderKPIs(); renderTab(); }
+    else showLoading('tabContent', 'Carregando fila e indicadores comerciais...');
     loadData(false);
     setInterval(() => loadData(false, true), 30000);
   }
@@ -59,7 +55,7 @@
     DB = r;
     setCachedData('gerencia', DB);
     const nowRecep = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
-    if (silent && nowRecep > prevRecep) toast('Novo visitante acabou de chegar na Recepção!', 'info');
+    if (silent && nowRecep > prevRecep) toast('Novo visitante pronto na Recepção!', 'info');
     renderKPIs();
     renderTab();
     if (showMsg) toast('Painel da Gerência atualizado!', 'success');
@@ -103,13 +99,17 @@
         .filter(l => l.Status_Contato_Tele === 'Agendado' || l.Data_Hora_Checkin)
         .sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
 
-      const teleNames = [...new Set((DB.leads || []).map(l => l.Atendente_Tele).filter(Boolean))];
+      // Combina todos os Telemarketings ativos + origens existentes
+      const teleNames = [...new Set([
+        ...(DB.teleUsers || []).map(u => u.nome),
+        ...(DB.leads || []).map(l => l.Atendente_Tele).filter(Boolean)
+      ])];
       const teleOpts = teleNames.map(t => `<option value="${t}">${t}</option>`).join('');
 
       box.innerHTML = `
         <div class="card-educ p-3">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <h5 class="fw-bold mb-0">Visitas &amp; Distribuição para Consultores</h5>
+            <h5 class="fw-bold mb-0">Visitas &amp; Distribuição para Consultores (${ordered.length})</h5>
             <div class="d-flex gap-2 flex-wrap">
               <select id="filtroTele" class="form-select form-select-sm" style="width:auto;" onchange="filterRows()">
                 <option value="">Todos os Telemarketings</option>${teleOpts}
@@ -189,26 +189,50 @@
         const comp = meus.filter(x => x.Data_Hora_Checkin).length;
         const sr = meus.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length;
         const pg = meus.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length;
-        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td>${ag}</td><td>${sr}</td><td class="fw-bold text-primary">${comp}</td><td class="fw-bold text-success">${pg}</td></tr>`;
+        const taxa = ag > 0 ? Math.round((comp / ag) * 100) + '%' : '0%';
+        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td>${ag}</td><td>${sr}</td><td class="fw-bold text-primary">${comp} (${taxa})</td><td class="fw-bold text-success">${pg}</td></tr>`;
+      }).join('');
+
+      const consNames = [...new Set([...(DB.consultores || []), ...L.map(x => x.Consultor_Responsavel).filter(Boolean)])];
+      const consRows = consNames.map(nome => {
+        const meus = L.filter(x => x.Consultor_Responsavel === nome);
+        const pg = meus.filter(x => x.Desfecho === 'MATRICULADO_PAGO').length;
+        const combo = meus.filter(x => x.Desfecho === 'PAGO_E_GRATUITO').length;
+        const grat = meus.filter(x => x.Desfecho === 'APENAS_GRATUITO').length;
+        const recap = meus.filter(x => x.Status_Geral === 'RECAPTURA').length;
+        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td class="fw-bold text-success">${pg + combo}</td><td>${combo}</td><td>${grat}</td><td class="text-danger">${recap}</td></tr>`;
       }).join('');
 
       box.innerHTML = `
-        <div class="card-educ p-3 mb-3">
-          <h6 class="fw-bold mb-2">Produção por Atendente de Telemarketing</h6>
-          <div class="table-responsive"><table class="table table-sm table-hover mb-0">
-            <thead><tr><th>Atendente</th><th>Contatos</th><th>Agendados</th><th>Sem Retorno</th><th>Compareceram</th><th>Matrículas Pagas</th></tr></thead>
-            <tbody>${teleRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
-          </table></div>
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">
+            <div class="card-educ p-3 h-100">
+              <h6 class="fw-bold mb-2"><i class="fa-solid fa-headset text-warning me-1"></i>Desempenho — Telemarketing</h6>
+              <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Atendente</th><th>Contatos</th><th>Agend.</th><th>S/ Ret.</th><th>Visitas</th><th>Pagos</th></tr></thead>
+                <tbody>${teleRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card-educ p-3 h-100">
+              <h6 class="fw-bold mb-2"><i class="fa-solid fa-briefcase text-warning me-1"></i>Desempenho — Consultores</h6>
+              <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Consultor</th><th>Atendidos</th><th>Total Pagos</th><th>Combos</th><th>Só Gratuito</th><th>Recaptura</th></tr></thead>
+                <tbody>${consRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          </div>
         </div>
         <div class="row g-3">
-          <div class="col-md-6"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Funil Comercial</h6><div class="chart-box"><canvas id="cFunil"></canvas></div></div></div>
-          <div class="col-md-6"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Conversão por Consultor</h6><div class="chart-box"><canvas id="cCons"></canvas></div></div></div>
+          <div class="col-md-7"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Funil Geral do Projeto</h6><div class="chart-box"><canvas id="cFunil"></canvas></div></div></div>
+          <div class="col-md-5"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Desfechos dos Atendimentos</h6><div class="chart-box"><canvas id="cDesf"></canvas></div></div></div>
         </div>`;
 
       CHARTS.push(new Chart(document.getElementById('cFunil'), {
         type: 'bar',
         data: {
-          labels: ['Cadastrados', 'Agendados', 'Compareceram', 'Gratuito', 'Pagos'],
+          labels: ['Contatos', 'Agendados', 'Visitas Feitas', 'Gratuito', 'Pagos'],
           datasets: [{
             data: [
               L.length, L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
@@ -222,20 +246,136 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
       }));
 
-      const consLabels = (DB.consultores && DB.consultores.length) ? DB.consultores : ['Sem consultores'];
-      CHARTS.push(new Chart(document.getElementById('cCons'), {
-        type: 'bar',
+      CHARTS.push(new Chart(document.getElementById('cDesf'), {
+        type: 'doughnut',
         data: {
-          labels: consLabels,
-          datasets: [
-            { label: 'Atendidos', data: consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c).length), backgroundColor: '#0d6efd' },
-            { label: 'Pagos', data: consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c && ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length), backgroundColor: '#d4af37' }
-          ]
+          labels: ['Matrícula Paga', 'Combo', 'Só Gratuito', 'Recaptura'],
+          datasets: [{
+            data: [
+              L.filter(x => x.Desfecho === 'MATRICULADO_PAGO').length,
+              L.filter(x => x.Desfecho === 'PAGO_E_GRATUITO').length,
+              L.filter(x => x.Desfecho === 'APENAS_GRATUITO').length,
+              L.filter(x => x.Desfecho === 'RECAPTURA').length
+            ],
+            backgroundColor: ['#d4af37', '#198754', '#0dcaf0', '#dc3545']
+          }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       }));
     }
+    else if (ACTIVE_TAB === 'metas') {
+      const metasCards = (DB.metas || []).map(m => {
+        const team = m.Setor === 'Consultor' ? (DB.consultores || []) : (DB.teleUsers || []).map(u => u.nome);
+        const ev = evaluateMeta(m, DB.leads, team);
+        const ganhHtml = ev.ganhadores.length
+          ? ev.ganhadores.map(g => `<span class="badge bg-success me-1"><i class="fa-solid fa-trophy me-1"></i>${g.nome} (${g.atual}/${g.alvo})</span>`).join('')
+          : '<span class="small text-muted">Nenhum ganhador ainda</span>';
+
+        const progRows = ev.resultados.map(r => `
+          <div class="d-flex justify-content-between align-items-center small mb-1">
+            <span>${r.bateu ? '<i class="fa-solid fa-trophy text-warning me-1"></i>' : ''}${r.nome}</span>
+            <span class="fw-semibold ${r.bateu ? 'text-success' : ''}">${r.atual}/${r.alvo} (${r.pct}%)</span>
+          </div>
+          <div class="progress mb-2" style="height:6px;"><div class="progress-bar ${r.bateu ? 'bg-success' : 'bg-warning'}" style="width:${r.pct}%"></div></div>
+        `).join('');
+
+        return `<div class="card-educ p-3 mb-2 ${ev.ganhadores.length ? 'meta-batida' : 'meta-card'}">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <span class="badge bg-dark me-1">${m.Setor}</span>
+              <span class="fw-bold">${METRICA_LABELS[m.Metrica] || m.Metrica}: ${m.Quantidade}</span>
+              <div class="small text-muted">Alvo: <strong>${m.Colaborador === 'TODOS' ? 'Toda a equipe do setor' : m.Colaborador}</strong> • Prazo: ${fmtDateBR(m.Data_Inicio)} até ${fmtDateBR(m.Data_Fim)}${m.Premio ? ' • Prêmio: ' + m.Premio : ''}</div>
+            </div>
+            <button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir meta" onclick="delMeta('${m.ID_Meta}')"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div class="mb-2"><strong class="small">Ganhadores:</strong> ${ganhHtml}</div>
+          <div class="border-top pt-2">${progRows || '<span class="small text-muted">Sem registros no período.</span>'}</div>
+        </div>`;
+      }).join('') || '<div class="card-educ p-4 text-center text-muted">Nenhuma meta criada ainda.</div>';
+
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="card-educ p-3">
+              <h6 class="fw-bold mb-3"><i class="fa-solid fa-bullseye text-warning me-1"></i>Criar Nova Meta</h6>
+              <form onsubmit="saveMeta(event)">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Setor *</label>
+                  <select id="mtSetor" class="form-select form-select-sm" onchange="updateMetaOptions()">
+                    <option value="Consultor">Consultor Comercial</option>
+                    <option value="Telemarketing">Telemarketing</option>
+                  </select>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Colaborador</label>
+                  <select id="mtColab" class="form-select form-select-sm"></select>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Indicador da Meta *</label>
+                  <select id="mtMetrica" class="form-select form-select-sm"></select>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-5"><label class="form-label small fw-semibold">Quantidade *</label><input type="number" id="mtQtd" class="form-control form-control-sm" min="1" value="10" required></div>
+                  <div class="col-7"><label class="form-label small fw-semibold">Prazo Limite *</label><input type="date" id="mtFim" class="form-control form-control-sm" required></div>
+                </div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Prêmio / Incentivo (opcional)</label><input id="mtPremio" class="form-control form-control-sm" placeholder="Ex: Bônus / Folga / Brinde"></div>
+                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-check me-1"></i>Lançar Meta</button>
+              </form>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <h6 class="fw-bold mb-2">Metas Ativas &amp; Ganhadores (${(DB.metas || []).length})</h6>
+            ${metasCards}
+          </div>
+        </div>`;
+
+      lockPastDates(['mtFim']);
+      updateMetaOptions();
+    }
     initTooltips();
+  }
+
+  function updateMetaOptions() {
+    const setor = document.getElementById('mtSetor')?.value;
+    const selColab = document.getElementById('mtColab');
+    const selMet = document.getElementById('mtMetrica');
+    if (!selColab || !selMet) return;
+
+    const people = setor === 'Consultor' ? (DB.consultores || []) : (DB.teleUsers || []).map(u => u.nome);
+    selColab.innerHTML = '<option value="TODOS">Todos do Setor (Individual)</option>' +
+      people.map(p => `<option value="${p}">${p}</option>`).join('');
+
+    const metricas = setor === 'Consultor'
+      ? [
+          ['ATENDIMENTOS', 'Atendimentos Realizados'],
+          ['MATRICULAS_PAGAS', 'Matrículas Pagas (incl. Combo)'],
+          ['COMBOS', 'Combos (Pago + Gratuito)']
+        ]
+      : [
+          ['LEADS_TELE', 'Leads Cadastrados'],
+          ['AGENDAMENTOS', 'Visitas Agendadas'],
+          ['VISITAS_FEITAS', 'Visitas Comparecidas (Vinda)'],
+          ['CONVERSAO_PAGO_TELE', 'Conversão em Matrícula Paga']
+        ];
+    selMet.innerHTML = metricas.map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join('');
+  }
+
+  async function saveMeta(e) {
+    e.preventDefault();
+    if (isPastDate(mtFim.value)) return toast('O prazo limite não pode ser no passado.', 'error');
+    const r = await api({
+      action: 'saveMeta', perfil: USER.perfil, usuario: USER.nome,
+      setor: mtSetor.value, colaborador: mtColab.value, metrica: mtMetrica.value,
+      quantidade: mtQtd.value, dataInicio: todayInputDate(), dataFim: mtFim.value, premio: mtPremio.value
+    });
+    if (r.ok) { toast('Meta lançada para a equipe!', 'success'); loadData(); }
+    else toast(r.error, 'error');
+  }
+
+  async function delMeta(idMeta) {
+    const r = await api({ action: 'deleteMeta', perfil: USER.perfil, usuario: USER.nome, idMeta });
+    if (r.ok) { toast('Meta removida.', 'info'); loadData(); }
+    else toast(r.error, 'error');
   }
 
   function filterRows() {
