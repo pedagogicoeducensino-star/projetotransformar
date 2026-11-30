@@ -13,6 +13,17 @@
     .chart-box { position: relative; height: 220px; width: 100%; }
     .sub-pill { border: 1px solid #ddd; background: #fff; color: #444; font-size: 0.85rem; font-weight: 500; border-radius: 8px; padding: 6px 14px; }
     .sub-pill.active { background: #222; color: #fff; border-color: #222; }
+    .enc-pill {
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 46px; padding: 3px 5px; border-radius: 6px; border: 1px solid #ddd;
+      font-size: 0.72rem; cursor: pointer; background: #fff; transition: 0.15s;
+    }
+    .enc-pill:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .enc-P { background: #d1e7dd; border-color: #198754; color: #0f5132; font-weight: 700; }
+    .enc-F { background: #f8d7da; border-color: #dc3545; color: #842029; font-weight: 700; }
+    .enc-J { background: #cff4fc; border-color: #0dcaf0; color: #055160; font-weight: 700; }
+    .enc-R { background: #f3e5f5; border-color: #9b59b6; color: #4a235a; font-weight: 700; }
+    .qst-item { background: #fff; border: 1px solid #e6e0d0; border-left: 4px solid var(--educ-orange); border-radius: 8px; padding: 10px 12px; }
   </style>
 </head>
 <body>
@@ -32,6 +43,19 @@
   </ul>
 
   <div id="tabContent"></div>
+</div>
+
+<!-- MODAL: RAIO-X DO ALUNO (4 ENCONTROS, TRAVAS DE ATIVIDADES, BOLETIM E ACESSOS AVA) -->
+<div class="modal fade" id="modalRaioX" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-id-card text-warning me-2"></i>Raio-X do Aluno — <span id="rxNome"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="rxBody"></div>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL: LIBERAR / EDITAR ACESSO AVA DO ALUNO -->
@@ -56,12 +80,12 @@
   </div>
 </div>
 
-<!-- MODAL: LANÇAR NOTA FINAL -->
+<!-- MODAL: LANÇAR / AJUSTAR NOTA FINAL MANUAL -->
 <div class="modal fade" id="modalNota" tabindex="-1">
   <div class="modal-dialog modal-sm">
     <form class="modal-content" id="formNota">
       <div class="modal-header">
-        <h6 class="modal-title fw-bold">Conferir &amp; Finalizar Nota</h6>
+        <h6 class="modal-title fw-bold">Ajuste Manual de Nota Final</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
@@ -69,7 +93,7 @@
         <p class="small mb-2">Aluno: <strong id="ntNome"></strong></p>
         <label class="form-label small fw-semibold">Nota Final (0 a 10)</label>
         <input type="number" step="0.1" min="0" max="10" id="ntValor" class="form-control" required>
-        <small class="text-muted">Mínimo para certificado: <strong id="ntMin"></strong></small>
+        <small class="text-muted">Mínimo para aprovação: <strong id="ntMin"></strong></small>
       </div>
       <div class="modal-footer"><button type="submit" class="btn btn-educ w-100">Confirmar Nota</button></div>
     </form>
@@ -80,21 +104,15 @@
 <div class="modal fade" id="modalEditUser" tabindex="-1">
   <div class="modal-dialog modal-sm">
     <form class="modal-content" id="formEditUser">
-      <div class="modal-header">
-        <h6 class="modal-title fw-bold"><i class="fa-solid fa-user-pen text-warning me-2"></i>Editar Usuário</h6>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
+      <div class="modal-header"><h6 class="modal-title fw-bold"><i class="fa-solid fa-user-pen text-warning me-2"></i>Editar Usuário</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <input type="hidden" id="euId">
         <div class="mb-2"><label class="form-label small fw-semibold">Nome Completo</label><input id="euNome" class="form-control form-control-sm" required></div>
         <div class="mb-2"><label class="form-label small fw-semibold">Login</label><input id="euLogin" class="form-control form-control-sm" required></div>
         <div class="mb-2"><label class="form-label small fw-semibold">Setor / Perfil</label>
           <select id="euPerfil" class="form-select form-select-sm">
-            <option value="Telemarketing">Telemarketing</option>
-            <option value="Recepcao">Secretaria / Recepção</option>
-            <option value="Gerencia">Gerência Comercial</option>
-            <option value="Consultor">Consultor Comercial</option>
-            <option value="Pedagogico">Pedagógico (Admin)</option>
+            <option value="Telemarketing">Telemarketing</option><option value="Recepcao">Secretaria / Recepção</option>
+            <option value="Gerencia">Gerência Comercial</option><option value="Consultor">Consultor Comercial</option><option value="Pedagogico">Pedagógico (Admin)</option>
           </select>
         </div>
         <div><label class="form-label small fw-semibold">Nova Senha <span class="text-muted fw-normal">(vazio mantém)</span></label><input id="euSenha" class="form-control form-control-sm"></div>
@@ -162,14 +180,19 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/core.js"></script>
 <script>
+  const URL_LOGO_EDUC = 'https://i.postimg.cc/65SQc2MX/Logo-Educ-Completa.png';
   const USER = requireAuth(['Pedagogico']);
   let DB = { leads: [], usuarios: [], cursosPagos: [], consultores: [], teleUsers: [], metas: [], config: {}, logs: [] };
-  let PED = { loaded: false, cursos: [], aulas: [], questoes: [], progresso: [] };
+  let PED = { loaded: false, cursos: [], aulas: [], cadernos: [], frequencias: [], atribuicoes: [], acessos: [], progresso: [] };
   let ACTIVE_TAB = 'relatorios';
   let PED_SUB = 'alunos';
   let TURMA_FILTER = 'TODAS';
   let SELECTED_CURSO_ID = '';
   let CHARTS = [];
+
+  // Estado do Construtor de Cadernos (10 formatos)
+  let CAD_EDIT = { id: '', titulo: '', tipoCaderno: 'ATIVIDADE', embaralhar: false, questoes: [], editingQIdx: -1 };
+  let RX_CODE = '';
 
   if (USER) {
     renderNavbar('Pedagógico Administrativo', 'pedagogico.html', 'loadData(true)');
@@ -191,12 +214,16 @@
   }
 
   async function loadPedData(showSpinner = true) {
-    if (showSpinner) showLoading('tabContent', 'Carregando turmas, playlist e banco de questões...');
+    if (showSpinner) showLoading('tabContent', 'Carregando turmas, frequência, playlist e banco de atividades...');
     const r = await api({ action: 'getPedagogicoData', perfil: USER.perfil });
     if (!r.ok) return toast(r.error, 'error');
-    PED = { loaded: true, cursos: r.cursos || [], aulas: r.aulas || [], questoes: r.questoes || [], progresso: r.progresso || [] };
+    PED = {
+      loaded: true, cursos: r.cursos || [], aulas: r.aulas || [], cadernos: r.cadernos || [],
+      frequencias: r.frequencias || [], atribuicoes: r.atribuicoes || [], acessos: r.acessos || [], progresso: r.progresso || []
+    };
     if (!SELECTED_CURSO_ID && PED.cursos.length) SELECTED_CURSO_ID = PED.cursos[0].ID_Curso;
     renderTab();
+    if (RX_CODE && document.getElementById('modalRaioX').classList.contains('show')) renderRaioXContent(RX_CODE);
   }
 
   function switchTab(tab, btn) {
@@ -210,6 +237,18 @@
   function switchPedSub(sub) {
     PED_SUB = sub;
     renderTab();
+  }
+
+  function calc4EncontrosClient(dataInicioStr) {
+    const ymd = toInputDate(dataInicioStr);
+    if (!ymd) return [];
+    const [y, m, d] = ymd.split('-').map(Number);
+    const base = new Date(y, m - 1, d, 12, 0, 0);
+    return [0, 1, 2, 3].map(i => {
+      const dt = new Date(base.getTime() + i * 7 * 86400000);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      return { num: i + 1, iso, br: `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}` };
+    });
   }
 
   function renderKPIs() {
@@ -360,11 +399,8 @@
                 <div class="mb-2"><label class="form-label small fw-semibold">Senha *</label><input id="nuSenha" class="form-control form-control-sm" placeholder="Ex: 1234" required></div>
                 <div class="mb-3"><label class="form-label small fw-semibold">Setor *</label>
                   <select id="nuPerfil" class="form-select form-select-sm">
-                    <option value="Telemarketing">Telemarketing</option>
-                    <option value="Consultor">Consultor Comercial</option>
-                    <option value="Recepcao">Secretaria / Recepção</option>
-                    <option value="Gerencia">Gerência Comercial</option>
-                    <option value="Pedagogico">Pedagógico (Admin)</option>
+                    <option value="Telemarketing">Telemarketing</option><option value="Consultor">Consultor Comercial</option>
+                    <option value="Recepcao">Secretaria / Recepção</option><option value="Gerencia">Gerência Comercial</option><option value="Pedagogico">Pedagógico (Admin)</option>
                   </select>
                 </div>
                 <button class="btn btn-educ btn-sm w-100">Habilitar Acesso</button>
@@ -464,7 +500,7 @@
             <div class="card-educ p-3">
               <h6 class="fw-bold mb-3">Configurações Globais &amp; PDFs</h6>
               <form onsubmit="saveConfig(event)">
-                <div class="mb-2"><label class="form-label small fw-semibold">Nota Mínima Certificado</label><input id="cfgNota" class="form-control form-control-sm" value="${DB.config.NOTA_MINIMA || '7.0'}"></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Nota Mínima Aprovação (Padrão: 6.0)</label><input id="cfgNota" class="form-control form-control-sm" value="${DB.config.NOTA_MINIMA || '6.0'}"></div>
                 <div class="mb-2"><label class="form-label small fw-semibold">Endereço nos Termos</label><textarea id="cfgEnd" class="form-control form-control-sm" rows="3">${DB.config.ENDERECO_PADRAO || ''}</textarea></div>
                 <div class="mb-3"><label class="form-label small fw-semibold">Curso Gratuito Padrão</label><input id="cfgCurso" class="form-control form-control-sm" value="${DB.config.CURSO_GRATUITO_PADRAO || 'Excel 2019'}"></div>
                 <button class="btn btn-educ btn-sm w-100">Salvar Configurações</button>
@@ -474,7 +510,7 @@
           <div class="col-lg-7">
             <div class="card-educ p-3">
               <h6 class="fw-bold mb-3">Log de Auditoria</h6>
-              <div class="table-responsive" style="max-height:380px;"><table class="table table-sm">
+              <div class="table-responsive"><table class="table table-sm">
                 <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead>
                 <tbody>${(DB.logs || []).map(g => `<tr><td class="small">${g.Data_Hora}</td><td class="small">${g.Usuario}</td><td><span class="badge bg-light text-dark border">${g.Acao}</span></td><td class="small">${g.Codigo_Afetado}</td><td class="small text-muted">${g.Detalhes}</td></tr>`).join('')}</tbody>
               </table></div>
@@ -485,13 +521,13 @@
     initTooltips();
   }
 
-  // ==================== MÓDULO PEDAGÓGICO (TURMAS, PLAYLIST & QUESTÕES A-E) ====================
+  // ==================== MÓDULO PEDAGÓGICO (TURMAS, 4 ENCONTROS, PLAYLIST & 10 FORMATOS) ====================
   function renderPedagogicoModule(box) {
     const subNav = `
       <div class="d-flex flex-wrap gap-2 mb-3">
-        <button class="sub-pill ${PED_SUB==='alunos'?'active':''}" onclick="switchPedSub('alunos')"><i class="fa-solid fa-users-rectangle me-1"></i>Alunos, Turmas &amp; Frequência</button>
+        <button class="sub-pill ${PED_SUB==='alunos'?'active':''}" onclick="switchPedSub('alunos')"><i class="fa-solid fa-users-rectangle me-1"></i>Alunos, 4 Encontros &amp; Frequência</button>
         <button class="sub-pill ${PED_SUB==='playlist'?'active':''}" onclick="switchPedSub('playlist')"><i class="fa-solid fa-list-ol me-1"></i>Cursos &amp; Playlist (Ordem AVA)</button>
-        <button class="sub-pill ${PED_SUB==='questoes'?'active':''}" onclick="switchPedSub('questoes')"><i class="fa-solid fa-file-circle-question me-1"></i>Banco de Questões (A–E)</button>
+        <button class="sub-pill ${PED_SUB==='cadernos'?'active':''}" onclick="switchPedSub('cadernos')"><i class="fa-solid fa-pen-ruler me-1"></i>Construtor de Atividades &amp; Provas (10 Formatos)</button>
       </div>`;
 
     if (PED_SUB === 'alunos') {
@@ -507,7 +543,7 @@
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <div>
               <h5 class="fw-bold mb-0">Alunos do Curso Gratuito — Terças-feiras (${filtrados.length})</h5>
-              <span class="small text-muted">Libere acessos, acompanhe que horas o aluno logou no AVA e imprima a lista de frequência.</span>
+              <span class="small text-muted">Presença automática no login AVA • Clique nos encontros (E1–E4) para ajustar manualmente (P / F / J / R) • Média mínima: <strong>${DB.config.NOTA_MINIMA || '6.0'}</strong>.</span>
             </div>
             <div class="d-flex gap-2 flex-wrap">
               <select class="form-select form-select-sm" style="width:auto;" onchange="TURMA_FILTER=this.value; renderTab()">
@@ -515,28 +551,49 @@
                 <option value="11:00 às 12:00" ${TURMA_FILTER==='11:00 às 12:00'?'selected':''}>Terça • 11:00 às 12:00</option>
                 <option value="12:00 às 13:00" ${TURMA_FILTER==='12:00 às 13:00'?'selected':''}>Terça • 12:00 às 13:00</option>
               </select>
-              <button class="btn btn-dark btn-sm" onclick="printListaFrequencia()"><i class="fa-solid fa-print me-1"></i>Imprimir Lista de Frequência</button>
+              <button class="btn btn-dark btn-sm" onclick="printFichaFrequenciaEduc()"><i class="fa-solid fa-print me-1"></i>Imprimir Ficha Oficial (Paisagem)</button>
             </div>
           </div>
           <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Código</th><th>Aluno / Escola</th><th>Turma &amp; Início</th><th>Acesso AVA (Login/Senha)</th><th>Último Login AVA</th><th>Nota</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>${filtrados.map(l => `
-              <tr>
+            <thead><tr><th>Código</th><th>Aluno / Turma</th><th>4 Encontros (Clique p/ Marcar)</th><th>Acesso AVA</th><th>Notas (40% / 60%)</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>${filtrados.map(l => {
+              const encs = calc4EncontrosClient(l.Data_Inicio_Gratuito);
+              const encHtml = encs.length ? encs.map(e => {
+                const f = PED.frequencias.find(x => x.Codigo_Voucher === l.Codigo_Voucher && Number(x.Encontro_Num) === e.num);
+                const st = f ? f.Status : '';
+                const cls = st ? `enc-${st}` : '';
+                return `<span class="enc-pill ${cls} me-1" title="Encontro ${e.num} (${e.br}) — clique p/ alternar P/F/J/R" onclick="cycleFreq('${l.Codigo_Voucher}', ${e.num}, '${e.iso}', '${st}')">
+                  <span>E${e.num} ${st || '-'}</span><span style="font-size:0.65rem;opacity:0.8;">${e.br}</span>
+                </span>`;
+              }).join('') : '<span class="small text-muted">Sem data de início</span>';
+
+              const mAtiv = l.Media_Atividades !== '' && l.Media_Atividades !== undefined ? l.Media_Atividades : '-';
+              const nProva = l.Nota_Prova_Final !== '' && l.Nota_Prova_Final !== undefined ? l.Nota_Prova_Final : '-';
+              const nFinal = l.Nota_Final !== '' && l.Nota_Final !== undefined ? l.Nota_Final : '-';
+
+              return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td>
                   <div class="fw-semibold">${l.Nome}</div>
-                  <div class="small text-muted">${l.WhatsApp}${l.Nome_Escola ? ` • ${l.Nome_Escola}` : ''}</div>
+                  <div class="small text-muted">Terça • ${l.Horario_Gratuito || '-'} (${l.Curso_Gratuito || 'Excel 2019'})</div>
                 </td>
-                <td class="small"><strong>Terça • ${l.Horario_Gratuito || '-'}</strong><br>Início: ${fmtDateBR(l.Data_Inicio_Gratuito)} (${l.Curso_Gratuito || 'Excel 2019'})</td>
-                <td class="small">${l.Login_Aluno ? `<code>${l.Login_Aluno}</code> / <code>${l.Senha_Aluno}</code>` : '<span class="text-muted">Pendente</span>'}</td>
-                <td class="small">${l.Ultimo_Acesso_AVA ? `<span class="text-success fw-semibold"><i class="fa-regular fa-clock me-1"></i>${l.Ultimo_Acesso_AVA}</span>` : '<span class="text-muted">Nunca acessou</span>'}</td>
-                <td class="fw-bold">${l.Nota_Final !== '' ? l.Nota_Final : '-'}</td>
+                <td class="text-nowrap">${encHtml}</td>
+                <td class="small">
+                  ${l.Login_Aluno ? `<code>${l.Login_Aluno}</code> / <code>${l.Senha_Aluno}</code>` : '<span class="text-muted">Pendente</span>'}
+                  <div class="text-muted" style="font-size:0.74rem;">${l.Ultimo_Acesso_AVA ? 'Último: ' + l.Ultimo_Acesso_AVA : 'Nunca logou'}</div>
+                </td>
+                <td class="small">
+                  <div>Ativ: <strong>${mAtiv}</strong> • Prova: <strong>${nProva}</strong></div>
+                  <div>Final: <strong class="${Number(nFinal) >= 6 ? 'text-success' : 'text-dark'}">${nFinal}</strong></div>
+                </td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td class="text-nowrap">
+                  <button class="btn btn-sm btn-primary btn-icon me-1" title="Raio-X do Aluno (Travas, Boletim e Acessos)" onclick="openRaioX('${l.Codigo_Voucher}')"><i class="fa-solid fa-id-card"></i></button>
                   <button class="btn btn-sm btn-success btn-icon me-1" title="Liberar / Editar Senha AVA" onclick="openAcessoAluno('${l.Codigo_Voucher}')"><i class="fa-solid fa-key"></i></button>
-                  <button class="btn btn-sm btn-gold btn-icon" title="Lançar Nota Final" onclick="openNota('${l.Codigo_Voucher}')"><i class="fa-solid fa-star"></i></button>
+                  <button class="btn btn-sm btn-gold btn-icon" title="Ajuste Manual de Nota Final" onclick="openNota('${l.Codigo_Voucher}')"><i class="fa-solid fa-star"></i></button>
                 </td>
-              </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">Nenhum aluno nesta turma ainda.</td></tr>'}
+              </tr>`;
+            }).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">Nenhum aluno nesta turma ainda.</td></tr>'}
             </tbody>
           </table></div>
         </div>`;
@@ -544,6 +601,9 @@
     else if (PED_SUB === 'playlist') {
       const cursoOpts = PED.cursos.map(c => `<option value="${c.ID_Curso}" ${c.ID_Curso===SELECTED_CURSO_ID?'selected':''}>${c.Nome_Curso}</option>`).join('');
       const itens = PED.aulas.filter(a => a.ID_Curso === SELECTED_CURSO_ID).sort((a,b) => Number(a.Ordem) - Number(b.Ordem));
+      const cadsCurso = PED.cadernos.filter(c => c.ID_Curso === SELECTED_CURSO_ID);
+      const cadOpts = '<option value="">Selecione um caderno criado...</option>' +
+        cadsCurso.map(c => `<option value="${c.ID_Caderno}">[${c.Tipo_Caderno}] ${c.Titulo} (${c.questoes.length} qst)</option>`).join('');
 
       box.innerHTML = subNav + `
         <div class="row g-3">
@@ -569,17 +629,21 @@
                 <div class="row g-2 mb-2">
                   <div class="col-4"><label class="form-label small fw-semibold">Ordem</label><input type="number" id="plOrdem" class="form-control form-control-sm" value="${itens.length + 1}" min="1" required></div>
                   <div class="col-8"><label class="form-label small fw-semibold">Tipo da Etapa</label>
-                    <select id="plTipo" class="form-select form-select-sm" onchange="togglePlYoutube()">
+                    <select id="plTipo" class="form-select form-select-sm" onchange="togglePlFields()">
                       <option value="VIDEOAULA">Videoaula (YouTube)</option>
-                      <option value="ATIVIDADE">Atividade / Quiz (A–E)</option>
-                      <option value="PROVA_FINAL">Prova Final (A–E)</option>
+                      <option value="ATIVIDADE">Atividade (Peso 40%)</option>
+                      <option value="PROVA_FINAL">Avaliação Final (Peso 60%)</option>
                     </select>
                   </div>
                 </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Título da Etapa *</label><input id="plTitulo" class="form-control form-control-sm" placeholder="Ex: Aula 1 - Introdução ou Atividade 1" required></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Título na Playlist *</label><input id="plTitulo" class="form-control form-control-sm" placeholder="Ex: Encontro 1 — Fórmulas Básicas" required></div>
                 <div id="plBoxYt">
                   <div class="mb-2"><label class="form-label small fw-semibold">Link do YouTube</label><input id="plLink" class="form-control form-control-sm" placeholder="https://youtu.be/..."></div>
                   <div class="mb-2"><label class="form-label small fw-semibold">% Mínimo Assistido</label><input type="number" id="plMin" class="form-control form-control-sm" value="80" min="10" max="100"></div>
+                </div>
+                <div id="plBoxCad" class="d-none mb-2">
+                  <label class="form-label small fw-semibold">Vincular Caderno de Questões</label>
+                  <select id="plCaderno" class="form-select form-select-sm">${cadOpts}</select>
                 </div>
                 <button class="btn btn-educ btn-sm w-100 mt-1"><i class="fa-solid fa-plus me-1"></i>Adicionar à Playlist</button>
               </form>
@@ -589,18 +653,18 @@
           <div class="col-lg-8">
             <div class="card-educ p-3">
               <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                <h6 class="fw-bold mb-0">Ordem da Playlist do Curso (${itens.length} etapas)</h6>
+                <h6 class="fw-bold mb-0">Sequência do Curso no AVA (${itens.length} etapas)</h6>
                 <select class="form-select form-select-sm" style="width:auto;" onchange="SELECTED_CURSO_ID=this.value; renderTab()">${cursoOpts}</select>
               </div>
               <div class="table-responsive"><table class="table table-sm table-hover">
-                <thead><tr><th>Ordem</th><th>Tipo</th><th>Título</th><th>YouTube / Questões</th><th>Ação</th></tr></thead>
+                <thead><tr><th>Ordem</th><th>Tipo</th><th>Título</th><th>Conteúdo Vinculado</th><th>Ação</th></tr></thead>
                 <tbody>${itens.map(a => {
                   const tipo = a.Tipo_Item || 'VIDEOAULA';
                   const badge = tipo === 'VIDEOAULA' ? 'bg-danger' : tipo === 'PROVA_FINAL' ? 'bg-warning text-dark' : 'bg-primary';
-                  const qtdQ = PED.questoes.filter(q => q.ID_Aula === a.ID_Aula).length;
+                  const cad = PED.cadernos.find(c => c.ID_Caderno === a.ID_Caderno);
                   const det = tipo === 'VIDEOAULA'
                     ? (a.Link_YouTube ? `<a href="${a.Link_YouTube}" target="_blank" class="small">Abrir vídeo</a> (${a.Tempo_Minimo_Pct}%)` : '-')
-                    : `<span class="badge bg-light text-dark border">${qtdQ} questões vinculadas</span>`;
+                    : (cad ? `<span class="badge bg-light text-dark border">${cad.Titulo} (${cad.questoes.length} qst)</span>` : '<span class="text-danger small">Sem caderno vinculado</span>');
                   return `<tr>
                     <td><span class="badge bg-dark">${a.Ordem}º</span></td>
                     <td><span class="badge ${badge}">${tipo}</span></td>
@@ -608,76 +672,499 @@
                     <td class="small">${det}</td>
                     <td><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir etapa" onclick="delPedItem('aula','${a.ID_Aula}')"><i class="fa-solid fa-trash"></i></button></td>
                   </tr>`;
-                }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma etapa cadastrada na playlist deste curso.</td></tr>'}
+                }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma etapa na playlist ainda.</td></tr>'}
                 </tbody>
               </table></div>
             </div>
           </div>
         </div>`;
     }
-    else if (PED_SUB === 'questoes') {
-      const cursoOpts = PED.cursos.map(c => `<option value="${c.ID_Curso}" ${c.ID_Curso===SELECTED_CURSO_ID?'selected':''}>${c.Nome_Curso}</option>`).join('');
-      const etapasAval = PED.aulas
-        .filter(a => a.ID_Curso === SELECTED_CURSO_ID && ['ATIVIDADE', 'PROVA_FINAL'].includes(a.Tipo_Item || ''))
-        .sort((a,b) => Number(a.Ordem) - Number(b.Ordem));
-      const etapaOpts = etapasAval.map(a => `<option value="${a.ID_Aula}" data-tipo="${a.Tipo_Item}">${a.Ordem}º - ${a.Titulo} (${a.Tipo_Item})</option>`).join('')
-        + '<option value="PROVA_FINAL" data-tipo="PROVA_FINAL">Prova Final Geral do Curso</option>';
-      const qs = PED.questoes.filter(q => q.ID_Curso === SELECTED_CURSO_ID);
-
-      box.innerHTML = subNav + `
-        <div class="row g-3">
-          <div class="col-lg-5">
-            <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Criar Questão (Alternativas A até E)</h6>
-              <form onsubmit="saveQuestao(event)">
-                <div class="mb-2"><label class="form-label small fw-semibold">Curso</label>
-                  <select id="qCurso" class="form-select form-select-sm" onchange="SELECTED_CURSO_ID=this.value; renderTab()">${cursoOpts}</select>
-                </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Vincular à Etapa da Playlist</label>
-                  <select id="qEtapa" class="form-select form-select-sm">${etapaOpts}</select>
-                </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Enunciado da Questão *</label><textarea id="qEnun" class="form-control form-control-sm" rows="2" required></textarea></div>
-                <div class="mb-1"><input id="qA" class="form-control form-control-sm" placeholder="Alternativa A *" required></div>
-                <div class="mb-1"><input id="qB" class="form-control form-control-sm" placeholder="Alternativa B *" required></div>
-                <div class="mb-1"><input id="qC" class="form-control form-control-sm" placeholder="Alternativa C *" required></div>
-                <div class="mb-1"><input id="qD" class="form-control form-control-sm" placeholder="Alternativa D *" required></div>
-                <div class="mb-2"><input id="qE" class="form-control form-control-sm" placeholder="Alternativa E (opcional)"></div>
-                <div class="mb-3"><label class="form-label small fw-semibold">Alternativa Correta (Gabarito)</label>
-                  <select id="qGab" class="form-select form-select-sm">
-                    <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
-                  </select>
-                </div>
-                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-plus me-1"></i>Salvar Questão</button>
-              </form>
-            </div>
-          </div>
-
-          <div class="col-lg-7">
-            <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Questões Cadastradas (${qs.length})</h6>
-              <div class="table-responsive"><table class="table table-sm table-hover">
-                <thead><tr><th>Etapa</th><th>Enunciado</th><th>Gab.</th><th>Ação</th></tr></thead>
-                <tbody>${qs.map(q => {
-                  const et = PED.aulas.find(a => a.ID_Aula === q.ID_Aula);
-                  const etLabel = et ? `${et.Ordem}º ${et.Titulo}` : (q.ID_Aula || 'PROVA_FINAL');
-                  return `<tr>
-                    <td class="small"><span class="badge bg-light text-dark border">${etLabel}</span></td>
-                    <td class="small">${q.Enunciado}</td>
-                    <td><span class="badge bg-success">${q.Gabarito}</span></td>
-                    <td><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir questão" onclick="delPedItem('questao','${q.ID_Questao}')"><i class="fa-solid fa-trash"></i></button></td>
-                  </tr>`;
-                }).join('') || '<tr><td colspan="4" class="text-center text-muted py-4">Nenhuma questão cadastrada neste curso.</td></tr>'}
-                </tbody>
-              </table></div>
-            </div>
-          </div>
-        </div>`;
+    else if (PED_SUB === 'cadernos') {
+      renderConstrutorCadernos(box, subNav);
     }
   }
 
-  function togglePlYoutube() {
-    const tipo = document.getElementById('plTipo')?.value;
-    document.getElementById('plBoxYt')?.classList.toggle('d-none', tipo !== 'VIDEOAULA');
+  // ==================== FICHA OFICIAL DE FREQUÊNCIA EDUC (PAISAGEM) ====================
+  function printFichaFrequenciaEduc() {
+    const todos = (DB.leads || []).filter(l => ['AGUARDANDO_PEDAGOGICO', 'EM_CURSO', 'APROVADO_CERTIFICADO', 'CONCLUIDO', 'REPROVADO'].includes(l.Status_Geral));
+    const lista = (TURMA_FILTER === 'TODAS' ? todos : todos.filter(l => String(l.Horario_Gratuito || '').trim() === TURMA_FILTER))
+      .sort((a, b) => String(a.Nome).localeCompare(String(b.Nome), 'pt-BR'));
+
+    const hoje = new Date();
+    const meses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+    const mesRef = meses[hoje.getMonth()];
+    const horarioTxt = TURMA_FILTER === 'TODAS' ? '11:00 às 12:00 / 12:00 às 13:00' : TURMA_FILTER;
+    const minLinhas = Math.max(20, lista.length);
+
+    let rows = '';
+    for (let i = 0; i < minLinhas; i++) {
+      const l = lista[i];
+      if (!l) {
+        rows += `<tr><td class="c">${i+1}</td><td></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td class="c"></td><td></td></tr>`;
+      } else {
+        const encs = calc4EncontrosClient(l.Data_Inicio_Gratuito);
+        const cells = [1,2,3,4].map(n => {
+          const e = encs[n-1];
+          const f = PED.frequencias.find(x => x.Codigo_Voucher === l.Codigo_Voucher && Number(x.Encontro_Num) === n);
+          const st = f ? `<strong>${f.Status}</strong>` : '';
+          return `<td class="c">${e ? `<span style="font-size:8px;color:#555;">${e.br}</span> ` : ''}${st}</td>`;
+        }).join('');
+        rows += `<tr>
+          <td class="c">${i+1}</td>
+          <td>${l.Nome}</td>
+          <td class="c">${l.Codigo_Voucher}</td>
+          ${cells}
+          <td></td>
+        </tr>`;
+      }
+    }
+
+    const carimbo = `${hoje.toLocaleDateString('pt-BR')} ${hoje.toLocaleTimeString('pt-BR').substring(0,5)}`;
+    const w = window.open('', '_blank', 'width=1100,height=700');
+    w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Ficha de Frequência — Projeto Transformar</title>
+      <style>
+        @page { size: A4 landscape; margin: 5mm 6mm; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Calibri','Arial',sans-serif; }
+        body { background:#fff; color:#000; }
+        .cab { width:100%; border-collapse:collapse; border:1.5px solid #000; margin-bottom:3px; }
+        .cab td { border:1px solid #000; padding:3px 8px; vertical-align:middle; }
+        .logo-cell { width:150px; text-align:center; }
+        .logo-cell img { max-height:38px; max-width:135px; object-fit:contain; }
+        .esc-info { text-align:center; font-size:9px; line-height:1.25; }
+        .esc-info strong { font-size:11px; display:block; }
+        .titulo { text-align:center; font-size:12px; font-weight:700; padding:3px 0; text-transform:uppercase; }
+        .meta { width:100%; border-collapse:collapse; margin-bottom:4px; font-size:9.5px; }
+        .meta td { padding:1.5px 4px; }
+        .tbl { width:100%; border-collapse:collapse; border:1.5px solid #000; }
+        .tbl th, .tbl td { border:1px solid #000; padding:2px 5px; font-size:9.5px; }
+        .tbl th { text-align:center; font-weight:700; background:#fff; }
+        .tbl td { height:21px; }
+        .c { text-align:center; }
+        .rodape { display:flex; justify-content:space-between; align-items:flex-end; margin-top:12px; font-size:9.5px; gap:14px; }
+        .lin { display:inline-block; border-bottom:1px solid #000; min-width:200px; padding:0 5px; }
+        .lin-c { flex:1; max-width:340px; border-bottom:1px solid #000; height:12px; }
+      </style></head><body>
+      <table class="cab">
+        <tr>
+          <td class="logo-cell"><img src="${URL_LOGO_EDUC}" crossorigin="anonymous"></td>
+          <td class="esc-info">
+            <strong>Educ Centro de Ensino — Projeto Transformar</strong>
+            Rua João Pessoa, nº 113 – Calçadão da João Pessoa, Ed. Paulo Augusto Vasconcelos, 1º andar, Centro, Aracaju – SE<br>
+            Telefone: (079) 3011-9855 / WhatsApp: (079) 9 98849-4545 – Instagram: @educaracaju
+          </td>
+        </tr>
+      </table>
+      <div class="titulo">REGISTRO DE FREQUÊNCIA — PROJETO TRANSFORMAR (4 ENCONTROS)</div>
+      <table class="meta">
+        <tr>
+          <td><strong>UNIDADE:</strong> EDUC ARACAJU</td>
+          <td><strong>DIA:</strong> TERÇA-FEIRA</td>
+          <td><strong>HORÁRIO:</strong> ${horarioTxt}</td>
+          <td><strong>MÊS REFERÊNCIA:</strong> ${mesRef}</td>
+        </tr>
+        <tr>
+          <td><strong>CURSO:</strong> ${DB.config.CURSO_GRATUITO_PADRAO || 'EXCEL 2019'}</td>
+          <td><strong>COORDENAÇÃO:</strong> ${USER.nome.toUpperCase()}</td>
+          <td><strong>DATA EMISSÃO:</strong> ${hoje.toLocaleDateString('pt-BR')}</td>
+          <td><strong>LEGENDA:</strong> P=Presente | F=Falta | J=Justif. | R=Repos.</td>
+        </tr>
+      </table>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th style="width:3%;">O/</th>
+            <th style="width:27%;">ALUNO(A)</th>
+            <th style="width:9%;">CÓDIGO</th>
+            <th style="width:9%;">ENCONTRO 1</th>
+            <th style="width:9%;">ENCONTRO 2</th>
+            <th style="width:9%;">ENCONTRO 3</th>
+            <th style="width:9%;">ENCONTRO 4</th>
+            <th style="width:25%;">ASSINATURA / OBSERVAÇÕES</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="rodape">
+        <div><strong>EMITIDO POR:</strong> <span class="lin">${USER.nome.toUpperCase()}</span></div>
+        <div class="lin-c"></div>
+        <div>${carimbo}</div>
+      </div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script>
+    </body></html>`);
+    w.document.close();
+  }
+
+  // ==================== RAIO-X DO ALUNO ====================
+  function openRaioX(code) {
+    RX_CODE = code;
+    renderRaioXContent(code);
+    new bootstrap.Modal(document.getElementById('modalRaioX')).show();
+  }
+
+  function renderRaioXContent(code) {
+    const l = DB.leads.find(x => x.Codigo_Voucher === code);
+    if (!l) return;
+    document.getElementById('rxNome').textContent = `${l.Nome} (${code})`;
+
+    const encs = calc4EncontrosClient(l.Data_Inicio_Gratuito);
+    const encCards = encs.map(e => {
+      const f = PED.frequencias.find(x => x.Codigo_Voucher === code && Number(x.Encontro_Num) === e.num);
+      const st = f ? f.Status : '';
+      return `<div class="col-6 col-md-3">
+        <div class="border rounded p-2 text-center ${st ? 'enc-' + st : 'bg-light'}" style="cursor:pointer;" onclick="cycleFreq('${code}', ${e.num}, '${e.iso}', '${st}')">
+          <div class="small fw-bold">Encontro ${e.num} (${e.br})</div>
+          <div class="fs-5 fw-bold">${st || '-'}</div>
+          <div style="font-size:0.7rem;">${f ? (f.Origem === 'AVA_AUTO' ? 'Automático AVA' : 'Manual') : 'Clique p/ marcar'}</div>
+        </div>
+      </div>`;
+    }).join('') || '<div class="col-12 small text-muted">Sem data de início definida.</div>';
+
+    const atribs = PED.atribuicoes.filter(a => a.Codigo_Voucher === code);
+    const pendentes = atribs.filter(a => a.Status !== 'Concluído');
+    const concluidas = atribs.filter(a => a.Status === 'Concluído');
+    const acessos = PED.acessos.filter(a => a.Codigo_Voucher === code);
+    const cadOpts = PED.cadernos.map(c => `<option value="${c.ID_Caderno}">[${c.Tipo_Caderno}] ${c.Titulo}</option>`).join('');
+
+    document.getElementById('rxBody').innerHTML = `
+      <div class="row g-2 mb-3">${encCards}</div>
+      <div class="alert alert-light border py-2 d-flex justify-content-between flex-wrap gap-2 mb-3">
+        <span class="small">Média Atividades (40%): <strong>${l.Media_Atividades || 0}</strong></span>
+        <span class="small">Avaliação Final (60%): <strong>${l.Nota_Prova_Final || 0}</strong></span>
+        <span class="small">Nota Final: <strong class="fs-6 ${Number(l.Nota_Final) >= 6 ? 'text-success' : 'text-danger'}">${l.Nota_Final || 0}</strong> (mín. ${DB.config.NOTA_MINIMA || '6.0'})</span>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-lg-5">
+          <div class="border rounded p-3 h-100">
+            <h6 class="fw-bold mb-2"><i class="fa-solid fa-lock text-danger me-1"></i>Controle de Travas &amp; Liberações</h6>
+            <div class="input-group input-group-sm mb-2">
+              <select id="rxCadSelect" class="form-select">${cadOpts || '<option value="">Crie um caderno primeiro</option>'}</select>
+              <button class="btn btn-educ" onclick="atribuirCadernoRx('${code}')">Atribuir</button>
+            </div>
+            <div class="form-check small mb-2">
+              <input class="form-check-input" type="checkbox" id="rxReaplicar">
+              <label class="form-check-label text-muted" for="rxReaplicar">Permitir Reaplicação (zera nota antiga)</label>
+            </div>
+            ${pendentes.map(a => `
+              <div class="d-flex justify-content-between align-items-center p-2 bg-light border rounded mb-1">
+                <div class="small"><strong>${a.Titulo_Caderno}</strong><br><span class="badge ${a.Status==='Bloqueada'?'bg-danger':'bg-primary'}">${a.Status}</span></div>
+                <div class="d-flex gap-1">
+                  ${a.Status==='Bloqueada'
+                    ? `<button class="btn btn-sm btn-success btn-icon" title="Liberar" onclick="toggleAtrib('${a.ID_Atrib}','Liberada')"><i class="fa-solid fa-unlock"></i></button>`
+                    : `<button class="btn btn-sm btn-warning btn-icon" title="Travar" onclick="toggleAtrib('${a.ID_Atrib}','Bloqueada')"><i class="fa-solid fa-lock"></i></button>`}
+                  <button class="btn btn-sm btn-outline-danger btn-icon" title="Remover" onclick="delAtrib('${a.ID_Atrib}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </div>`).join('') || '<div class="small text-muted py-2">Nenhuma atividade pendente/bloqueada.</div>'}
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="border rounded p-3 h-100">
+            <h6 class="fw-bold mb-2"><i class="fa-solid fa-medal text-success me-1"></i>Boletim Concluído</h6>
+            <div class="table-responsive"><table class="table table-sm mb-0">
+              <thead><tr><th>Atividade</th><th>Tipo</th><th>Nota</th><th>Acertos</th><th>Data</th><th></th></tr></thead>
+              <tbody>${concluidas.map(a => `
+                <tr>
+                  <td class="small fw-semibold">${a.Titulo_Caderno}</td>
+                  <td><span class="badge ${a.Tipo_Caderno==='PROVA_FINAL'?'bg-warning text-dark':'bg-info text-dark'}">${a.Tipo_Caderno}</span></td>
+                  <td class="fw-bold text-success">${a.Nota}</td>
+                  <td class="small">${a.Acertos}</td>
+                  <td class="small text-muted">${a.Data_Conclusao}</td>
+                  <td><button class="btn btn-sm btn-outline-danger btn-icon" onclick="delAtrib('${a.ID_Atrib}')"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-3">Nenhuma atividade concluída ainda.</td></tr>'}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="border rounded p-3">
+        <h6 class="fw-bold mb-2"><i class="fa-solid fa-clock-rotate-left text-info me-1"></i>Histórico de Acessos no AVA (${acessos.length})</h6>
+        <div class="table-responsive" style="max-height:180px;"><table class="table table-sm mb-0">
+          <thead><tr><th>Data e Hora</th><th>Ação Registrada</th></tr></thead>
+          <tbody>${acessos.map(ac => `<tr><td class="small fw-semibold">${ac.Data_Hora}</td><td class="small">${ac.Acao}</td></tr>`).join('') || '<tr><td colspan="2" class="text-center text-muted py-2">Nenhum acesso registrado no AVA ainda.</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+  }
+
+  async function cycleFreq(codigo, encontroNum, dataPrevista, atual) {
+    const ordem = ['P', 'F', 'J', 'R'];
+    const prox = ordem[(ordem.indexOf(atual) + 1) % ordem.length];
+    const r = await api({ action: 'saveFrequenciaManual', perfil: USER.perfil, usuario: USER.nome, codigo, encontroNum, dataPrevista, status: prox });
+    if (r.ok) { toast(`Encontro ${encontroNum} marcado como ${prox}.`, 'success'); loadPedData(false); }
+    else toast(r.error, 'error');
+  }
+
+  async function atribuirCadernoRx(codigo) {
+    const idCaderno = document.getElementById('rxCadSelect')?.value;
+    const reaplicar = document.getElementById('rxReaplicar')?.checked;
+    if (!idCaderno) return toast('Selecione uma atividade.', 'error');
+    const r = await api({ action: 'atribuirCaderno', perfil: USER.perfil, usuario: USER.nome, codigo, idCaderno, reaplicar, statusInicial: 'Bloqueada' });
+    if (r.ok) { toast('Atividade atribuída (Bloqueada — clique no cadeado para liberar).', 'success'); loadPedData(false); }
+    else toast(r.error, 'error');
+  }
+
+  async function toggleAtrib(idAtrib, novoStatus) {
+    const r = await api({ action: 'alterarStatusAtribuicao', perfil: USER.perfil, usuario: USER.nome, idAtrib, novoStatus });
+    if (r.ok) { toast(`Status alterado para ${novoStatus}.`, 'info'); loadPedData(false); }
+    else toast(r.error, 'error');
+  }
+
+  async function delAtrib(idAtrib) {
+    const r = await api({ action: 'excluirAtribuicao', perfil: USER.perfil, usuario: USER.nome, idAtrib });
+    if (r.ok) { toast('Registro removido.', 'info'); loadData(false); }
+    else toast(r.error, 'error');
+  }
+
+  // ==================== CONSTRUTOR DE ATIVIDADES & PROVAS (10 FORMATOS) ====================
+  function renderConstrutorCadernos(box, subNav) {
+    const cursoOpts = PED.cursos.map(c => `<option value="${c.ID_Curso}" ${c.ID_Curso===SELECTED_CURSO_ID?'selected':''}>${c.Nome_Curso}</option>`).join('');
+    const totalSeg = CAD_EDIT.questoes.reduce((s, q) => s + parseInt(q.tempo || 60, 10), 0);
+    const tempoFmt = totalSeg >= 60 ? `${Math.floor(totalSeg/60)}m ${totalSeg%60}s` : `${totalSeg}s`;
+
+    box.innerHTML = subNav + `
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="card-educ p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="fa-solid fa-pen-ruler text-warning me-1"></i>${CAD_EDIT.id ? 'Editando Caderno' : 'Novo Caderno de Atividade / Prova'}</h6>
+              ${CAD_EDIT.id ? `<button class="btn btn-sm btn-outline-secondary" onclick="resetCadernoEditor()">Novo</button>` : ''}
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-6"><label class="form-label small fw-semibold">Título *</label><input id="cadTitulo" class="form-control form-control-sm" value="${CAD_EDIT.titulo}" oninput="CAD_EDIT.titulo=this.value" placeholder="Ex: Atividade 1 — Fórmulas"></div>
+              <div class="col-md-3"><label class="form-label small fw-semibold">Curso</label><select id="cadCurso" class="form-select form-select-sm" onchange="SELECTED_CURSO_ID=this.value">${cursoOpts}</select></div>
+              <div class="col-md-3"><label class="form-label small fw-semibold">Peso na Média</label>
+                <select id="cadTipo" class="form-select form-select-sm" onchange="CAD_EDIT.tipoCaderno=this.value">
+                  <option value="ATIVIDADE" ${CAD_EDIT.tipoCaderno==='ATIVIDADE'?'selected':''}>Atividade (40%)</option>
+                  <option value="PROVA_FINAL" ${CAD_EDIT.tipoCaderno==='PROVA_FINAL'?'selected':''}>Prova Final (60%)</option>
+                </select>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 bg-light p-2 rounded border mb-3">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="cadEmb" ${CAD_EDIT.embaralhar?'checked':''} onchange="CAD_EDIT.embaralhar=this.checked">
+                <label class="form-check-label small fw-semibold" for="cadEmb">Embaralhar ordem das questões para o aluno</label>
+              </div>
+              <div class="small"><strong>${CAD_EDIT.questoes.length}</strong> questões • Tempo: <strong>${tempoFmt}</strong></div>
+            </div>
+
+            <!-- GERADOR DE QUESTÃO (10 FORMATOS) -->
+            <div class="border rounded p-3 bg-light mb-3">
+              <div class="row g-2 mb-2">
+                <div class="col-md-8">
+                  <label class="form-label small fw-semibold">Formato da Questão</label>
+                  <select id="qTipo" class="form-select form-select-sm" onchange="renderQFields()">
+                    <option value="">Selecione o formato...</option>
+                    <optgroup label="Objetivas">
+                      <option value="multipla_escolha">Múltipla Escolha (A a E)</option>
+                      <option value="certo_errado">Certo ou Errado</option>
+                      <option value="verdadeiro_falso_mult">Verdadeiro ou Falso (Múltiplas)</option>
+                      <option value="assercao_razao">Asserção-Razão (I a V)</option>
+                    </optgroup>
+                    <optgroup label="Lógica e Estrutura">
+                      <option value="associacao">Associação (Coluna A x Coluna B)</option>
+                      <option value="ordenacao">Ordenação de Passos</option>
+                      <option value="lacunas">Preenchimento de Lacunas (___)</option>
+                    </optgroup>
+                    <optgroup label="Subjetivas (Robô de Palavras-chave)">
+                      <option value="dissertativa">Questão Discursiva</option>
+                      <option value="estudo_caso">Estudo de Caso</option>
+                      <option value="resposta_curta">Resposta Curta</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Tempo (seg)</label><input type="number" id="qTempo" class="form-control form-control-sm" value="60" min="10"></div>
+              </div>
+              <div id="qDynamicFields"></div>
+              <div class="mt-2 d-flex gap-2">
+                <button type="button" class="btn btn-dark btn-sm" onclick="addQuestaoToCaderno()"><i class="fa-solid fa-plus me-1"></i>${CAD_EDIT.editingQIdx >= 0 ? 'Atualizar Questão' : 'Adicionar Questão ao Caderno'}</button>
+                ${CAD_EDIT.editingQIdx >= 0 ? `<button type="button" class="btn btn-light btn-sm" onclick="CAD_EDIT.editingQIdx=-1; renderTab()">Cancelar Edição</button>` : ''}
+              </div>
+            </div>
+
+            <!-- LISTA DE QUESTÕES NO CADERNO -->
+            <div class="mb-3 d-flex flex-column gap-2">
+              ${CAD_EDIT.questoes.map((q, i) => `
+                <div class="qst-item d-flex justify-content-between align-items-center gap-2">
+                  <div class="small">
+                    <span class="badge bg-dark me-1">Q${i+1}</span>
+                    <span class="badge bg-warning text-dark me-1">${q.tipo.replace(/_/g,' ').toUpperCase()}</span>
+                    <span class="text-muted">${q.tempo}s</span>
+                    <div class="text-truncate mt-1" style="max-width:420px;">${q.enunciado || q.assercao || q.contexto || 'Questão'}</div>
+                  </div>
+                  <div class="text-nowrap">
+                    <button class="btn btn-sm btn-light border btn-icon" onclick="moveQ(${i},-1)" ${i===0?'disabled':''}><i class="fa-solid fa-arrow-up"></i></button>
+                    <button class="btn btn-sm btn-light border btn-icon" onclick="moveQ(${i},1)" ${i===CAD_EDIT.questoes.length-1?'disabled':''}><i class="fa-solid fa-arrow-down"></i></button>
+                    <button class="btn btn-sm btn-outline-danger btn-icon" onclick="CAD_EDIT.questoes.splice(${i},1); renderTab()"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                </div>`).join('') || '<div class="small text-muted text-center py-2">Adicione questões acima para montar este caderno.</div>'}
+            </div>
+
+            <button class="btn btn-educ w-100" onclick="publishCaderno()"><i class="fa-solid fa-cloud-arrow-up me-1"></i>Salvar e Publicar Caderno</button>
+          </div>
+        </div>
+
+        <!-- BANCO DE CADERNOS PUBLICADOS -->
+        <div class="col-lg-5">
+          <div class="card-educ p-3">
+            <h6 class="fw-bold mb-3"><i class="fa-solid fa-server text-warning me-1"></i>Banco de Atividades &amp; Provas (${PED.cadernos.length})</h6>
+            <div class="table-responsive"><table class="table table-sm table-hover">
+              <thead><tr><th>Caderno</th><th>Peso</th><th>Qst</th><th>Ações</th></tr></thead>
+              <tbody>${PED.cadernos.map(c => `
+                <tr>
+                  <td class="small fw-semibold">${c.Titulo}<br><span class="text-muted" style="font-size:0.72rem;">${c.Data_Criacao || ''}</span></td>
+                  <td><span class="badge ${c.Tipo_Caderno==='PROVA_FINAL'?'bg-warning text-dark':'bg-info text-dark'}">${c.Tipo_Caderno==='PROVA_FINAL'?'60%':'40%'}</span></td>
+                  <td>${c.questoes.length}</td>
+                  <td class="text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary btn-icon me-1" title="Editar" onclick="loadCadernoForEdit('${c.ID_Caderno}')"><i class="fa-solid fa-pen"></i></button>
+                    <button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir" onclick="delPedItem('caderno','${c.ID_Caderno}')"><i class="fa-solid fa-trash"></i></button>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted py-4">Nenhum caderno criado ainda.</td></tr>'}
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderQFields() {
+    const t = document.getElementById('qTipo').value;
+    const area = document.getElementById('qDynamicFields');
+    if (!t) { area.innerHTML = ''; return; }
+    let h = '';
+    if (t === 'multipla_escolha') {
+      h = `<input id="qf_midia" class="form-control form-control-sm mb-2" placeholder="Link de imagem ou YouTube (opcional)">
+        <textarea id="qf_enun" class="form-control form-control-sm mb-2" rows="2" placeholder="Enunciado da questão *"></textarea>
+        <input id="qf_A" class="form-control form-control-sm mb-1" placeholder="Alternativa A *">
+        <input id="qf_B" class="form-control form-control-sm mb-1" placeholder="Alternativa B *">
+        <input id="qf_C" class="form-control form-control-sm mb-1" placeholder="Alternativa C">
+        <input id="qf_D" class="form-control form-control-sm mb-1" placeholder="Alternativa D">
+        <input id="qf_E" class="form-control form-control-sm mb-2" placeholder="Alternativa E">
+        <select id="qf_resp" class="form-select form-select-sm"><option value="A">Gabarito: A</option><option value="B">Gabarito: B</option><option value="C">Gabarito: C</option><option value="D">Gabarito: D</option><option value="E">Gabarito: E</option></select>`;
+    } else if (t === 'certo_errado') {
+      h = `<textarea id="qf_enun" class="form-control form-control-sm mb-2" rows="2" placeholder="Afirmação *"></textarea>
+        <select id="qf_resp" class="form-select form-select-sm"><option value="Certo">Gabarito: Certo</option><option value="Errado">Gabarito: Errado</option></select>`;
+    } else if (t === 'assercao_razao') {
+      h = `<input id="qf_ass" class="form-control form-control-sm mb-1" placeholder="I. Asserção *">
+        <div class="text-center small fw-bold text-danger my-1">PORQUE</div>
+        <input id="qf_raz" class="form-control form-control-sm mb-2" placeholder="II. Razão *">
+        <select id="qf_resp" class="form-select form-select-sm">
+          <option value="I">I. Ambas verdadeiras e II justifica I</option>
+          <option value="II">II. Ambas verdadeiras, II não justifica I</option>
+          <option value="III">III. I verdadeira e II falsa</option>
+          <option value="IV">IV. I falsa e II verdadeira</option>
+          <option value="V">V. Ambas falsas</option>
+        </select>`;
+    } else if (t === 'associacao') {
+      h = `<input id="qf_enun" class="form-control form-control-sm mb-2" value="Relacione a Coluna A com a Coluna B:">
+        <textarea id="qf_colA" class="form-control form-control-sm mb-1" rows="2" placeholder="Itens da Coluna A (um por linha)"></textarea>
+        <textarea id="qf_colB" class="form-control form-control-sm mb-1" rows="2" placeholder="Itens da Coluna B (um por linha — texto ou URL de imagem)"></textarea>
+        <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" id="qf_img"><label class="form-check-label" for="qf_img">Coluna B usa imagens (URLs)</label></div>
+        <input id="qf_resp" class="form-control form-control-sm" placeholder="Gabarito na ordem da Coluna B (ex: 1, 2, 1)">`;
+    } else if (t === 'ordenacao' || t === 'verdadeiro_falso_mult') {
+      const ph = t === 'ordenacao' ? 'Passos (um por linha)' : 'Afirmações (uma por linha)';
+      const gabPh = t === 'ordenacao' ? 'Gabarito (ex: 2, 1, 3)' : 'Gabarito (ex: V, F, V)';
+      h = `<input id="qf_enun" class="form-control form-control-sm mb-2" value="${t==='ordenacao'?'Ordene os passos:':'Julgue em V ou F:'}">
+        <textarea id="qf_lista" class="form-control form-control-sm mb-2" rows="3" placeholder="${ph}"></textarea>
+        <input id="qf_resp" class="form-control form-control-sm" placeholder="${gabPh}">`;
+    } else if (t === 'lacunas') {
+      h = `<textarea id="qf_enun" class="form-control form-control-sm mb-2" rows="2" placeholder="Use ___ para cada lacuna. Ex: O atalho para copiar é ___"></textarea>
+        <input id="qf_resp" class="form-control form-control-sm" placeholder="Respostas na ordem, separadas por vírgula (ex: Ctrl+C)">`;
+    } else {
+      if (t === 'estudo_caso') h += `<textarea id="qf_ctx" class="form-control form-control-sm mb-2" rows="3" placeholder="História / Contexto do Estudo de Caso *"></textarea>`;
+      h += `<textarea id="qf_enun" class="form-control form-control-sm mb-2" rows="2" placeholder="Pergunta *"></textarea>
+        <input id="qf_crit" class="form-control form-control-sm mb-2" placeholder="Palavras-chave p/ Robô (vírgula separa conceitos, barra / sinônimos)">
+        <textarea id="qf_resp" class="form-control form-control-sm" rows="2" placeholder="Resposta modelo para o aluno ler"></textarea>`;
+    }
+    area.innerHTML = h;
+  }
+
+  function addQuestaoToCaderno() {
+    const tipo = document.getElementById('qTipo').value;
+    const tempo = parseInt(document.getElementById('qTempo').value, 10) || 60;
+    if (!tipo) return toast('Selecione o formato da questão.', 'error');
+    const q = { tipo, tempo };
+    if (document.getElementById('qf_enun')) q.enunciado = document.getElementById('qf_enun').value.trim();
+    if (document.getElementById('qf_resp')) q.resposta = document.getElementById('qf_resp').value.trim();
+
+    if (tipo === 'multipla_escolha') {
+      q.midia = document.getElementById('qf_midia').value.trim();
+      q.opcoes = { A: qf_A.value.trim(), B: qf_B.value.trim(), C: qf_C.value.trim(), D: qf_D.value.trim(), E: qf_E.value.trim() };
+    } else if (tipo === 'assercao_razao') {
+      q.assercao = qf_ass.value.trim(); q.razao = qf_raz.value.trim();
+    } else if (tipo === 'associacao') {
+      q.colunaA = qf_colA.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      q.colunaB = qf_colB.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      q.b_is_img = qf_img.checked;
+    } else if (tipo === 'ordenacao' || tipo === 'verdadeiro_falso_mult') {
+      q.lista = qf_lista.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    } else if (['dissertativa', 'estudo_caso', 'resposta_curta'].includes(tipo)) {
+      q.criterios = qf_crit.value.trim();
+      if (tipo === 'estudo_caso') q.contexto = qf_ctx.value.trim();
+    }
+
+    if (CAD_EDIT.editingQIdx >= 0) { CAD_EDIT.questoes[CAD_EDIT.editingQIdx] = q; CAD_EDIT.editingQIdx = -1; }
+    else CAD_EDIT.questoes.push(q);
+    renderTab();
+  }
+
+  function moveQ(i, dir) {
+    const tmp = CAD_EDIT.questoes[i];
+    CAD_EDIT.questoes[i] = CAD_EDIT.questoes[i + dir];
+    CAD_EDIT.questoes[i + dir] = tmp;
+    renderTab();
+  }
+
+  function resetCadernoEditor() {
+    CAD_EDIT = { id: '', titulo: '', tipoCaderno: 'ATIVIDADE', embaralhar: false, questoes: [], editingQIdx: -1 };
+    renderTab();
+  }
+
+  function loadCadernoForEdit(id) {
+    const c = PED.cadernos.find(x => x.ID_Caderno === id);
+    if (!c) return;
+    SELECTED_CURSO_ID = c.ID_Curso;
+    CAD_EDIT = { id: c.ID_Caderno, titulo: c.Titulo, tipoCaderno: c.Tipo_Caderno || 'ATIVIDADE', embaralhar: !!c.Embaralhar, questoes: JSON.parse(JSON.stringify(c.questoes || [])), editingQIdx: -1 };
+    renderTab();
+  }
+
+  async function publishCaderno() {
+    if (!CAD_EDIT.titulo.trim()) return toast('Informe o título do caderno.', 'error');
+    if (!CAD_EDIT.questoes.length) return toast('Adicione pelo menos 1 questão.', 'error');
+    const r = await api({
+      action: 'saveCaderno', perfil: USER.perfil, usuario: USER.nome,
+      idCaderno: CAD_EDIT.id, idCurso: document.getElementById('cadCurso').value,
+      titulo: CAD_EDIT.titulo, tipoCaderno: CAD_EDIT.tipoCaderno,
+      embaralhar: CAD_EDIT.embaralhar, questoes: CAD_EDIT.questoes
+    });
+    if (r.ok) { toast('Caderno salvo e publicado!', 'success'); resetCadernoEditor(); loadPedData(false); }
+    else toast(r.error, 'error');
+  }
+
+  // --- PLAYLIST & OUTROS HANDLERS ---
+  function togglePlFields() {
+    const t = document.getElementById('plTipo')?.value;
+    document.getElementById('plBoxYt')?.classList.toggle('d-none', t !== 'VIDEOAULA');
+    document.getElementById('plBoxCad')?.classList.toggle('d-none', t === 'VIDEOAULA');
+  }
+  async function saveCursoAva(e) {
+    e.preventDefault();
+    const r = await api({ action: 'saveCurso', perfil: USER.perfil, usuario: USER.nome, nomeCurso: caNome.value, cargaHoraria: caCarga.value, descricao: caDesc.value });
+    if (r.ok) { SELECTED_CURSO_ID = r.id; toast('Curso criado!', 'success'); loadPedData(false); } else toast(r.error, 'error');
+  }
+  async function savePlaylistItem(e) {
+    e.preventDefault();
+    const r = await api({
+      action: 'saveAula', perfil: USER.perfil, usuario: USER.nome,
+      idCurso: plCurso.value, ordem: plOrdem.value, tipoItem: plTipo.value,
+      titulo: plTitulo.value, linkYoutube: plLink.value, tempoMinimo: plMin.value,
+      idCaderno: document.getElementById('plCaderno')?.value || ''
+    });
+    if (r.ok) { toast('Etapa adicionada à playlist!', 'success'); loadPedData(false); } else toast(r.error, 'error');
+  }
+  async function delPedItem(targetType, id) {
+    const r = await api({ action: 'deleteItem', perfil: USER.perfil, usuario: USER.nome, targetType, id });
+    if (r.ok) { toast('Item removido.', 'info'); loadPedData(false); } else toast(r.error, 'error');
   }
 
   function openAcessoAluno(code) {
@@ -700,7 +1187,7 @@
   function openNota(code) {
     const l = DB.leads.find(x => x.Codigo_Voucher === code);
     ntCodigo.value = code; ntNome.textContent = l.Nome; ntValor.value = l.Nota_Final || '';
-    ntMin.textContent = DB.config.NOTA_MINIMA || '7.0';
+    ntMin.textContent = DB.config.NOTA_MINIMA || '6.0';
     new bootstrap.Modal(document.getElementById('modalNota')).show();
   }
   document.getElementById('formNota').addEventListener('submit', async (e) => {
@@ -712,73 +1199,6 @@
       loadData();
     } else toast(r.error, 'error');
   });
-
-  function printListaFrequencia() {
-    const todos = (DB.leads || []).filter(l => ['AGUARDANDO_PEDAGOGICO', 'EM_CURSO', 'APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral));
-    const lista = TURMA_FILTER === 'TODAS' ? todos : todos.filter(l => String(l.Horario_Gratuito || '').trim() === TURMA_FILTER);
-    const tituloTurma = TURMA_FILTER === 'TODAS' ? 'Todas as Turmas (Terça-feira)' : `Terça-feira — ${TURMA_FILTER}`;
-    const rows = lista.map((l, i) => `
-      <tr>
-        <td style="text-align:center;">${i + 1}</td>
-        <td><strong>${l.Nome}</strong><br><small>${l.Codigo_Voucher} • ${l.WhatsApp}</small></td>
-        <td style="text-align:center;font-size:0.8rem;">${l.Horario_Gratuito || '-'}<br>${fmtDateBR(l.Data_Inicio_Gratuito)}</td>
-        <td></td><td></td><td></td><td></td>
-        <td style="text-align:center;">${l.Nota_Final || ''}</td>
-      </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:20px;">Nenhum aluno na turma.</td></tr>';
-
-    openPrintWindow('Lista de Frequência - ' + tituloTurma, `
-      <div class="header" style="margin-bottom:15px;">
-        <h2 style="color:#ff6b00;margin:0;">LISTA DE FREQUÊNCIA — PROJETO TRANSFORMAR</h2>
-        <small>Educ Centro de Ensino | ${tituloTurma} | Emitido em ${new Date().toLocaleDateString('pt-BR')}</small>
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
-        <thead>
-          <tr style="background:#faf6eb;">
-            <th style="border:1px solid #999;padding:6px;width:30px;">#</th>
-            <th style="border:1px solid #999;padding:6px;text-align:left;">Aluno / Código</th>
-            <th style="border:1px solid #999;padding:6px;width:110px;">Turma / Início</th>
-            <th style="border:1px solid #999;padding:6px;width:90px;">Encontro 1<br>___/___</th>
-            <th style="border:1px solid #999;padding:6px;width:90px;">Encontro 2<br>___/___</th>
-            <th style="border:1px solid #999;padding:6px;width:90px;">Encontro 3<br>___/___</th>
-            <th style="border:1px solid #999;padding:6px;width:90px;">Encontro 4<br>___/___</th>
-            <th style="border:1px solid #999;padding:6px;width:55px;">Nota</th>
-          </tr>
-        </thead>
-        <tbody>${rows.replaceAll('<td', '<td style="border:1px solid #999;padding:8px 6px;"')}</tbody>
-      </table>
-      <div class="sigs" style="margin-top:45px;"><div class="sig">INSTRUTOR(A)</div><div class="sig">COORDENAÇÃO PEDAGÓGICA</div></div>
-    `);
-  }
-
-  async function saveCursoAva(e) {
-    e.preventDefault();
-    const r = await api({ action: 'saveCurso', perfil: USER.perfil, usuario: USER.nome, nomeCurso: caNome.value, cargaHoraria: caCarga.value, descricao: caDesc.value });
-    if (r.ok) { SELECTED_CURSO_ID = r.id; toast('Curso criado!', 'success'); loadPedData(false); } else toast(r.error, 'error');
-  }
-  async function savePlaylistItem(e) {
-    e.preventDefault();
-    const r = await api({
-      action: 'saveAula', perfil: USER.perfil, usuario: USER.nome,
-      idCurso: plCurso.value, ordem: plOrdem.value, tipoItem: plTipo.value,
-      titulo: plTitulo.value, linkYoutube: plLink.value, tempoMinimo: plMin.value
-    });
-    if (r.ok) { toast('Etapa adicionada à playlist!', 'success'); loadPedData(false); } else toast(r.error, 'error');
-  }
-  async function saveQuestao(e) {
-    e.preventDefault();
-    const sel = document.getElementById('qEtapa');
-    const tipo = sel.options[sel.selectedIndex]?.dataset?.tipo || 'ATIVIDADE';
-    const r = await api({
-      action: 'saveQuestao', perfil: USER.perfil, usuario: USER.nome,
-      idCurso: qCurso.value, idAula: qEtapa.value, tipo,
-      enunciado: qEnun.value, altA: qA.value, altB: qB.value, altC: qC.value, altD: qD.value, altE: qE.value, gabarito: qGab.value
-    });
-    if (r.ok) { toast('Questão adicionada!', 'success'); loadPedData(false); } else toast(r.error, 'error');
-  }
-  async function delPedItem(targetType, id) {
-    const r = await api({ action: 'deleteItem', perfil: USER.perfil, usuario: USER.nome, targetType, id });
-    if (r.ok) { toast('Item removido.', 'info'); loadPedData(false); } else toast(r.error, 'error');
-  }
 
   // --- ADMIN HANDLERS ---
   function filterRows() {
