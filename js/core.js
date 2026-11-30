@@ -12,7 +12,11 @@ function getUser() {
   try { return JSON.parse(sessionStorage.getItem('educ_user')); } catch { return null; }
 }
 function setUser(u) { sessionStorage.setItem('educ_user', JSON.stringify(u)); }
-function logout() { sessionStorage.removeItem('educ_user'); window.location.href = 'index.html'; }
+function logout() {
+  sessionStorage.removeItem('educ_user');
+  Object.keys(sessionStorage).forEach(k => { if (k.startsWith('educ_cache_')) sessionStorage.removeItem(k); });
+  window.location.href = 'index.html';
+}
 
 function requireAuth(allowedRoles) {
   const user = getUser();
@@ -25,6 +29,47 @@ function requireAuth(allowedRoles) {
   return user;
 }
 
+// Data de hoje no fuso local (YYYY-MM-DD) para travar datas retroativas
+function todayInputDate() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function isPastDate(dateStr) {
+  if (!dateStr) return false;
+  return String(dateStr).slice(0, 10) < todayInputDate();
+}
+
+// Aplica trava de data mínima (hoje) em qualquer lista de IDs de inputs
+function lockPastDates(ids) {
+  const min = todayInputDate();
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.min = min;
+  });
+}
+
+// Cache rápido por perfil para abrir a tela instantaneamente
+function getCachedData(key) {
+  try { return JSON.parse(sessionStorage.getItem('educ_cache_' + key)); } catch { return null; }
+}
+function setCachedData(key, data) {
+  try { sessionStorage.setItem('educ_cache_' + key, JSON.stringify(data)); } catch {}
+}
+
+function showLoading(containerId, msg = 'Carregando dados da planilha...') {
+  const el = document.getElementById(containerId);
+  if (el) {
+    el.innerHTML = `<div class="card-educ p-5 text-center text-muted">
+      <div class="spinner-border text-warning mb-2" role="status"></div>
+      <div class="small fw-semibold">${msg}</div>
+    </div>`;
+  }
+}
+
 // Formata '2026-11-26T00:00:00.000Z' ou '2026-11-26' -> '26/11/2026'
 function fmtDateBR(val) {
   if (!val) return '-';
@@ -34,14 +79,12 @@ function fmtDateBR(val) {
   return s;
 }
 
-// Converte para 'YYYY-MM-DD' para preencher <input type="date">
 function toInputDate(val) {
   if (!val) return '';
   const m = String(val).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
 }
 
-// Máscara automática de WhatsApp: (79) 99999-9999
 function maskWhatsApp(input) {
   let v = input.value.replace(/\D/g, '').slice(0, 11);
   if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
