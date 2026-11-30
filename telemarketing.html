@@ -31,6 +31,7 @@
   </div>
 
   <div id="kpiRow" class="row g-3 mb-4"></div>
+  <div id="metasBanner"></div>
 
   <ul class="nav nav-pills mb-3 gap-2" id="teleTabs">
     <li class="nav-item"><button class="nav-link active" onclick="switchTab('agendados', this)"><i class="fa-solid fa-calendar-check me-1"></i>Agendados &amp; Visitas</button></li>
@@ -104,7 +105,7 @@
   </div>
 </div>
 
-<!-- MODAL: CONVERTER SEM RETORNO -> AGENDADO (OU ATUALIZAR DATA RETORNO) -->
+<!-- MODAL: CONVERTER SEM RETORNO -> AGENDADO -->
 <div class="modal fade" id="modalEditStatus" tabindex="-1">
   <div class="modal-dialog modal-sm">
     <form class="modal-content" id="formEditStatus">
@@ -164,24 +165,34 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Telemarketing']);
-  let DB = { leads: [], indicacoes: [], config: {} };
+  let DB = { leads: [], indicacoes: [], metas: [], config: {} };
   let ACTIVE_TAB = 'agendados';
   let CHARTS = [];
 
   if (USER) {
     renderNavbar('Telemarketing', 'telemarketing.html', 'loadData(true)');
     document.getElementById('teleNameHeader').textContent = USER.nome;
-    loadData();
+    lockPastDates(['nlData', 'nlDataRetorno', 'esData', 'esDataRet', 'rgData']);
+
+    const cached = getCachedData('tele_' + USER.id);
+    if (cached) { DB = cached; refreshView(); }
+    else showLoading('tabContent', 'Carregando seus agendamentos...');
+    loadData(false);
+  }
+
+  function refreshView() {
+    document.getElementById('badgeInd').textContent = (DB.indicacoes || []).filter(i => i.Status_Prospeccao === 'NOVA').length;
+    document.getElementById('badgeRet').textContent = (DB.leads || []).filter(l => l.Status_Contato_Tele === 'Sem Retorno').length;
+    renderKPIs();
+    renderTab();
   }
 
   async function loadData(showMsg = false) {
     const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
     if (!r.ok) return toast(r.error, 'error');
     DB = r;
-    document.getElementById('badgeInd').textContent = DB.indicacoes.filter(i => i.Status_Prospeccao === 'NOVA').length;
-    document.getElementById('badgeRet').textContent = DB.leads.filter(l => l.Status_Contato_Tele === 'Sem Retorno').length;
-    renderKPIs();
-    renderTab();
+    setCachedData('tele_' + USER.id, DB);
+    refreshView();
     if (showMsg) toast('Dados atualizados!', 'success');
   }
 
@@ -214,10 +225,10 @@
     esBoxRet.classList.toggle('d-none', s !== 'Sem Retorno');
   }
 
-function buildWhatsAppAgendado(l) {
+  function buildWhatsAppAgendado(l) {
     const nome = String(l.Nome || '').trim().toUpperCase();
     const dia = fmtDateBR(l.Data_Agendada);
-    const horario = l.Hora_Agendada || 'horário a confirmar';
+    const horario = fmtTimeBR(l.Hora_Agendada) || 'horário a confirmar';
     const codigo = l.Codigo_Voucher || '';
 
     const msg =
@@ -242,7 +253,7 @@ function buildWhatsAppAgendado(l) {
   }
 
   function renderKPIs() {
-    const L = DB.leads;
+    const L = DB.leads || [];
     const agend = L.filter(x => x.Status_Contato_Tele === 'Agendado').length;
     const comp = L.filter(x => x.Data_Hora_Checkin).length;
     const semRet = L.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length;
@@ -266,6 +277,7 @@ function buildWhatsAppAgendado(l) {
           <div class="kpi-value">${c.val}</div>
         </div>
       </div>`).join('');
+    renderMyMetas('metasBanner', USER, DB.metas, DB.leads);
   }
 
   function renderTab() {
@@ -273,7 +285,7 @@ function buildWhatsAppAgendado(l) {
     const box = document.getElementById('tabContent');
 
     if (ACTIVE_TAB === 'agendados') {
-      const lista = DB.leads.filter(l => l.Status_Contato_Tele === 'Agendado');
+      const lista = (DB.leads || []).filter(l => l.Status_Contato_Tele === 'Agendado');
       box.innerHTML = `
         <div class="card-educ p-3">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -284,6 +296,7 @@ function buildWhatsAppAgendado(l) {
             <thead><tr><th>Código</th><th>Nome / WhatsApp</th><th>Visita Agendada</th><th>Status na Escola</th><th>Ações</th></tr></thead>
             <tbody>${lista.map(l => {
               const waLink = buildWhatsAppAgendado(l);
+              const hora = fmtTimeBR(l.Hora_Agendada);
               const reagBadge = Number(l.Qtd_Reagendamentos || 0) > 0 ? `<span class="badge bg-info text-dark ms-1">Reag. ${l.Qtd_Reagendamentos}x</span>` : '';
               return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
@@ -291,7 +304,7 @@ function buildWhatsAppAgendado(l) {
                   <div class="fw-semibold">${l.Nome} ${l.Idade ? `<span class="small text-muted">(${l.Idade} anos)</span>` : ''}</div>
                   <div class="small text-muted">${l.WhatsApp}${l.Nome_Responsavel ? ` • Resp: ${l.Nome_Responsavel}` : ''}</div>
                 </td>
-                <td class="small fw-semibold">${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada ? '• ' + l.Hora_Agendada : ''} ${reagBadge}</td>
+                <td class="small fw-semibold">${fmtDateBR(l.Data_Agendada)}${hora ? ' às ' + hora : ''} ${reagBadge}</td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td class="text-nowrap">
                   <button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Reagendar Visita" onclick="openReagendar('${l.Codigo_Voucher}')"><i class="fa-solid fa-calendar-days"></i></button>
@@ -305,7 +318,7 @@ function buildWhatsAppAgendado(l) {
         </div>`;
     }
     else if (ACTIVE_TAB === 'retornos') {
-      const rets = DB.leads.filter(l => l.Status_Contato_Tele === 'Sem Retorno');
+      const rets = (DB.leads || []).filter(l => l.Status_Contato_Tele === 'Sem Retorno');
       box.innerHTML = `
         <div class="mb-3 d-flex justify-content-between align-items-center">
           <h5 class="fw-bold mb-0">Mini Cards — Ligações para Retornar (${rets.length})</h5>
@@ -314,7 +327,7 @@ function buildWhatsAppAgendado(l) {
         <div class="row g-3">${rets.map(l => {
           const waNum = String(l.WhatsApp || '').replace(/\D/g, '');
           const fullNum = (waNum.startsWith('55') && waNum.length >= 12) ? waNum : '55' + (waNum.length <= 9 ? '79' + waNum : waNum);
-          const wa = `https://wa.me/${fullNum}?text=${encodeURIComponent(`Olá ${l.Nome}! Tentamos falar com você sobre a sua vaga gratuita no Projeto Transformar da Educ Centro de Ensino.`)}`;
+          const wa = `https://api.whatsapp.com/send?phone=${fullNum}&text=${encodeURIComponent(`Olá ${l.Nome}! Tentamos falar com você sobre a sua vaga gratuita no Projeto Transformar da Educ Centro de Ensino.`)}`;
           return `<div class="col-md-6 col-lg-4 col-xl-3">
             <div class="card-educ mini-card p-3 h-100 d-flex flex-column justify-content-between">
               <div>
@@ -337,7 +350,7 @@ function buildWhatsAppAgendado(l) {
         </div>`;
     }
     else if (ACTIVE_TAB === 'indicacoes') {
-      const novas = DB.indicacoes.filter(i => i.Status_Prospeccao === 'NOVA');
+      const novas = (DB.indicacoes || []).filter(i => i.Status_Prospeccao === 'NOVA');
       box.innerHTML = `
         <div class="card-educ p-3">
           <h5 class="fw-bold mb-3"><i class="fa-solid fa-fire text-warning me-2"></i>Indicações da Ficha Física (${novas.length})</h5>
@@ -359,7 +372,7 @@ function buildWhatsAppAgendado(l) {
           <div class="col-md-6 col-lg-5"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Status das Ligações</h6><div class="chart-box"><canvas id="cStatus"></canvas></div></div></div>
           <div class="col-md-6 col-lg-7"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Conversão dos Meus Agendamentos</h6><div class="chart-box"><canvas id="cConv"></canvas></div></div></div>
         </div>`;
-      const L = DB.leads;
+      const L = DB.leads || [];
       CHARTS.push(new Chart(document.getElementById('cStatus'), {
         type: 'doughnut',
         data: {
@@ -403,6 +416,12 @@ function buildWhatsAppAgendado(l) {
 
   document.getElementById('formNovoLead').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (nlStatus.value === 'Agendado' && isPastDate(nlData.value)) {
+      return toast('Não é permitido agendar visita para uma data que já passou.', 'error');
+    }
+    if (nlStatus.value === 'Sem Retorno' && isPastDate(nlDataRetorno.value)) {
+      return toast('A data para retornar a ligação não pode ser no passado.', 'error');
+    }
     const r = await api({
       action: 'createLead', usuario: USER.nome, perfil: USER.perfil,
       nome: nlNome.value, whatsapp: nlWhats.value, idade: nlIdade.value,
@@ -422,15 +441,23 @@ function buildWhatsAppAgendado(l) {
     const l = DB.leads.find(x => x.Codigo_Voucher === code);
     esCodigo.value = code; esNome.textContent = l.Nome;
     esStatus.value = 'Agendado';
-    esData.value = toInputDate(l.Data_Agendada);
-    esHora.value = l.Hora_Agendada || '14:00';
-    esDataRet.value = toInputDate(l.Data_Retorno_Tele);
+    const dtAg = toInputDate(l.Data_Agendada);
+    esData.value = (dtAg && !isPastDate(dtAg)) ? dtAg : todayInputDate();
+    esHora.value = fmtTimeBR(l.Hora_Agendada) || '14:00';
+    const dtRet = toInputDate(l.Data_Retorno_Tele);
+    esDataRet.value = (dtRet && !isPastDate(dtRet)) ? dtRet : todayInputDate();
     toggleEditStatusFields();
     new bootstrap.Modal(document.getElementById('modalEditStatus')).show();
   }
 
   document.getElementById('formEditStatus').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (esStatus.value === 'Agendado' && isPastDate(esData.value)) {
+      return toast('Não é permitido agendar visita para uma data passada.', 'error');
+    }
+    if (esStatus.value === 'Sem Retorno' && isPastDate(esDataRet.value)) {
+      return toast('A nova data de retorno não pode ser no passado.', 'error');
+    }
     const r = await api({
       action: 'updateTeleStatus', usuario: USER.nome, codigo: esCodigo.value,
       statusContato: esStatus.value, dataAgendada: esData.value,
@@ -446,12 +473,17 @@ function buildWhatsAppAgendado(l) {
   function openReagendar(code) {
     const l = DB.leads.find(x => x.Codigo_Voucher === code);
     rgCodigo.value = code; rgNome.textContent = l.Nome;
-    rgData.value = toInputDate(l.Data_Agendada); rgHora.value = l.Hora_Agendada || '14:00';
+    const dtAg = toInputDate(l.Data_Agendada);
+    rgData.value = (dtAg && !isPastDate(dtAg)) ? dtAg : todayInputDate();
+    rgHora.value = fmtTimeBR(l.Hora_Agendada) || '14:00';
     new bootstrap.Modal(document.getElementById('modalReagendar')).show();
   }
 
   document.getElementById('formReagendar').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isPastDate(rgData.value)) {
+      return toast('A nova data do reagendamento não pode ser no passado.', 'error');
+    }
     const r = await api({ action: 'rescheduleLead', usuario: USER.nome, perfil: USER.perfil, codigo: rgCodigo.value, dataAgendada: rgData.value, horaAgendada: rgHora.value });
     if (r.ok) {
       bootstrap.Modal.getInstance(document.getElementById('modalReagendar')).hide();
