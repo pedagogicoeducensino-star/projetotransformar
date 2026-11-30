@@ -68,3 +68,20 @@ body {
 .table thead th { background-color: #faf6eb; color: #333; font-weight: 600; font-size: 0.85rem; border-bottom: 2px solid var(--educ-border); }
 .table td { vertical-align: middle; font-size: 0.9rem; }
 .st-PREENCHENDO_FICHA { background: #cfe2ff; color: #084298; }
+.table-responsive {
+  max-height: 370px;
+  overflow-y: auto;
+}
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.meta-card {
+  border-left: 4px solid var(--educ-gold);
+  background: linear-gradient(90deg, #fffdf5 0%, #ffffff 100%);
+}
+.meta-batida {
+  border-left: 4px solid #198754;
+  background: linear-gradient(90deg, #eefaf2 0%, #ffffff 100%);
+}
