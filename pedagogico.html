@@ -163,7 +163,7 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Pedagogico']);
-  let DB = { leads: [], usuarios: [], cursosPagos: [], consultores: [], teleUsers: [], config: {}, logs: [] };
+  let DB = { leads: [], usuarios: [], cursosPagos: [], consultores: [], teleUsers: [], metas: [], config: {}, logs: [] };
   let PED = { loaded: false, cursos: [], aulas: [], questoes: [], progresso: [] };
   let ACTIVE_TAB = 'relatorios';
   let PED_SUB = 'alunos';
@@ -267,6 +267,21 @@
         return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td class="fw-bold text-success">${pg + combo}</td><td>${combo}</td><td>${grat}</td><td class="text-danger">${recap}</td></tr>`;
       }).join('');
 
+      const metasHtml = (DB.metas || []).map(m => {
+        const team = m.Setor === 'Consultor' ? (DB.consultores || []) : (DB.teleUsers || []).map(u => u.nome);
+        const ev = evaluateMeta(m, L, team);
+        const ganh = ev.ganhadores.length
+          ? ev.ganhadores.map(g => `<span class="badge bg-success me-1"><i class="fa-solid fa-trophy me-1"></i>${g.nome} (${g.atual}/${g.alvo})</span>`).join('')
+          : '<span class="small text-muted">Nenhum ganhador ainda</span>';
+        return `<tr>
+          <td><span class="badge bg-dark">${m.Setor}</span></td>
+          <td class="small fw-semibold">${METRICA_LABELS[m.Metrica] || m.Metrica} (${m.Quantidade})</td>
+          <td class="small">${m.Colaborador === 'TODOS' ? 'Equipe toda' : m.Colaborador}</td>
+          <td class="small">${fmtDateBR(m.Data_Fim)}${m.Premio ? ' • ' + m.Premio : ''}</td>
+          <td>${ganh}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="text-center text-muted py-3">Nenhuma meta lançada pela Gerência ainda.</td></tr>';
+
       box.innerHTML = `
         <div class="row g-3 mb-3">
           <div class="col-lg-6">
@@ -288,9 +303,16 @@
             </div>
           </div>
         </div>
-        <div class="row g-3">
+        <div class="row g-3 mb-3">
           <div class="col-md-7"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Funil Geral do Projeto</h6><div class="chart-box"><canvas id="cFunil"></canvas></div></div></div>
           <div class="col-md-5"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Desfechos dos Atendimentos</h6><div class="chart-box"><canvas id="cDesf"></canvas></div></div></div>
+        </div>
+        <div class="card-educ p-3">
+          <h6 class="fw-bold mb-2"><i class="fa-solid fa-trophy text-warning me-1"></i>Metas Lançadas pela Gerência &amp; Ganhadores</h6>
+          <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+            <thead><tr><th>Setor</th><th>Meta</th><th>Alvo</th><th>Prazo / Prêmio</th><th>Ganhadores</th></tr></thead>
+            <tbody>${metasHtml}</tbody>
+          </table></div>
         </div>`;
 
       CHARTS.push(new Chart(document.getElementById('cFunil'), {
