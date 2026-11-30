@@ -126,7 +126,10 @@
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
                 <td><span class="badge bg-light text-dark border"><i class="fa-solid fa-headset text-warning me-1"></i>${l.Atendente_Tele || '-'}</span></td>
-                <td class="small">Ag: ${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada || ''}<br><span class="text-success">${l.Data_Hora_Checkin ? 'Chegou: ' + l.Data_Hora_Checkin : 'Aguardando'}</span></td>
+                <td class="small">
+                  <div><strong>Agendado:</strong> ${fmtDateBR(l.Data_Agendada)}${fmtTimeBR(l.Hora_Agendada) ? ' às ' + fmtTimeBR(l.Hora_Agendada) : ''}</div>
+                  <div class="${l.Data_Hora_Checkin ? 'text-success fw-semibold' : 'text-muted'}">${l.Data_Hora_Checkin ? 'Chegou: ' + l.Data_Hora_Checkin : 'Aguardando chegada'}</div>
+                </td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td>${canAssign ? `<select class="form-select form-select-sm" style="min-width:145px;" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Selecionar...</option>${opts}</select>` : `<span class="small text-muted">${l.Consultor_Responsavel || '-'}</span>`}</td>
               </tr>`;
