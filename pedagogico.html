@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel Pedagógico | Projeto Transformar</title>
+  <title>Pedagógico Administrativo | Projeto Transformar</title>
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link href="css/style.css" rel="stylesheet">
+  <style>
+    .chart-box { position: relative; height: 220px; width: 100%; }
+  </style>
 </head>
 <body>
 <div id="topNav"></div>
@@ -17,32 +21,105 @@
   <div id="kpiRow" class="row g-3 mb-4"></div>
 
   <ul class="nav nav-pills mb-3 gap-2" id="pedTabs">
-    <li class="nav-item"><button class="nav-link active" onclick="switchTab('alunos', this)"><i class="fa-solid fa-user-graduate me-1"></i>Alunos AVA, Frequência &amp; Notas</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('cursos', this)"><i class="fa-solid fa-book-open me-1"></i>Cursos</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('aulas', this)"><i class="fa-brands fa-youtube me-1"></i>Videoaulas</button></li>
-    <li class="nav-item"><button class="nav-link" onclick="switchTab('questoes', this)"><i class="fa-solid fa-file-circle-question me-1"></i>Provas &amp; Questões</button></li>
+    <li class="nav-item"><button class="nav-link active" onclick="switchTab('relatorios', this)"><i class="fa-solid fa-chart-line me-1"></i>Relatórios Gerais</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('usuarios', this)"><i class="fa-solid fa-users-gear me-1"></i>Usuários &amp; Acessos</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('cursos_pagos', this)"><i class="fa-solid fa-book-open me-1"></i>Cursos Comerciais</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('leads', this)"><i class="fa-solid fa-database me-1"></i>Base Completa (Leads)</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('config', this)"><i class="fa-solid fa-sliders me-1"></i>Configurações &amp; Auditoria</button></li>
   </ul>
 
   <div id="tabContent"></div>
 </div>
 
-<!-- MODAL: LANÇAR / CONFERIR NOTA FINAL -->
-<div class="modal fade" id="modalNota" tabindex="-1">
+<!-- MODAL: EDITAR USUÁRIO -->
+<div class="modal fade" id="modalEditUser" tabindex="-1">
   <div class="modal-dialog modal-sm">
-    <form class="modal-content" id="formNota">
+    <form class="modal-content" id="formEditUser">
       <div class="modal-header">
-        <h6 class="modal-title fw-bold">Conferir &amp; Finalizar Nota</h6>
+        <h6 class="modal-title fw-bold"><i class="fa-solid fa-user-pen text-warning me-2"></i>Editar Usuário</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <input type="hidden" id="ntCodigo">
-        <p class="small mb-2">Aluno: <strong id="ntNome"></strong></p>
-        <label class="form-label small fw-semibold">Nota Final (0 a 10)</label>
-        <input type="number" step="0.1" min="0" max="10" id="ntValor" class="form-control" required>
-        <small class="text-muted">Mínimo para certificado: <strong id="ntMin"></strong></small>
+        <input type="hidden" id="euId">
+        <div class="mb-2"><label class="form-label small fw-semibold">Nome Completo</label><input id="euNome" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Login</label><input id="euLogin" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Setor / Perfil</label>
+          <select id="euPerfil" class="form-select form-select-sm">
+            <option value="Telemarketing">Telemarketing</option>
+            <option value="Recepcao">Secretaria / Recepção</option>
+            <option value="Gerencia">Gerência Comercial</option>
+            <option value="Consultor">Consultor Comercial</option>
+            <option value="Pedagogico">Pedagógico (Admin)</option>
+          </select>
+        </div>
+        <div><label class="form-label small fw-semibold">Nova Senha <span class="text-muted fw-normal">(deixe vazio p/ manter)</span></label><input id="euSenha" class="form-control form-control-sm" placeholder="Opcional"></div>
       </div>
       <div class="modal-footer">
-        <button type="submit" class="btn btn-educ w-100">Confirmar e Liberar</button>
+        <button type="submit" class="btn btn-educ btn-sm w-100">Salvar Alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR CURSO COMERCIAL -->
+<div class="modal fade" id="modalEditCurso" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form class="modal-content" id="formEditCurso">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Editar Curso Comercial</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ecId">
+        <div class="mb-2"><label class="form-label small fw-semibold">Nome do Curso</label><input id="ecNome" class="form-control form-control-sm" required></div>
+        <div><label class="form-label small fw-semibold">Área</label>
+          <select id="ecArea" class="form-select form-select-sm">
+            <option>Área Administrativa</option>
+            <option>Área da Saúde</option>
+            <option>Área de Design</option>
+            <option>Área Tecnológica</option>
+            <option>Área de Mídia Digital</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-educ btn-sm w-100">Salvar Curso</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: EDIÇÃO MASTER DE LEAD -->
+<div class="modal fade" id="modalMasterEdit" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" id="formMasterEdit">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-shield-halved text-warning me-2"></i>Edição Master do Lead</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="meCodigo">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Nome</label><input id="meNome" class="form-control form-control-sm"></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">WhatsApp</label><input id="meWhats" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Status Geral</label>
+            <select id="meStatus" class="form-select form-select-sm">
+              <option>PROSPECCAO_TELE</option><option>AGUARDANDO_VISITA</option><option>PREENCHENDO_FICHA</option>
+              <option>NA_RECEPCAO</option><option>EM_ATENDIMENTO</option><option>AGUARDANDO_PEDAGOGICO</option>
+              <option>EM_CURSO</option><option>APROVADO_CERTIFICADO</option><option>CONCLUIDO</option>
+              <option>MATRICULADO_PAGO</option><option>RECAPTURA</option><option>REPROVADO</option>
+            </select>
+          </div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Consultor</label><input id="meConsultor" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Valor Acertado (R$)</label><input id="meValor" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Curso Contratado</label><input id="meCursoPago" class="form-control form-control-sm"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Modalidade</label><select id="meTipoMat" class="form-select form-select-sm"><option value="">-</option><option>Mensalista</option><option>Acelerado</option></select></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Nota Final</label><input type="number" step="0.1" id="meNota" class="form-control form-control-sm"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-educ">Salvar Alterações</button>
       </div>
     </form>
   </div>
@@ -52,21 +129,31 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Pedagogico']);
-  let DB = { leads: [], cursos: [], aulas: [], questoes: [], progresso: [], config: {} };
-  let ACTIVE_TAB = 'alunos';
+  let DB = { leads: [], usuarios: [], cursosPagos: [], consultores: [], teleUsers: [], config: {}, logs: [] };
+  let ACTIVE_TAB = 'relatorios';
+  let CHARTS = [];
 
   if (USER) {
-    renderNavbar('Painel Pedagógico', 'pedagogico.html', 'loadData(true)');
-    loadData();
+    renderNavbar('Pedagógico Administrativo', 'pedagogico.html', 'loadData(true)');
+    const cached = getCachedData('pedagogico');
+    if (cached) {
+      DB = cached;
+      renderKPIs();
+      renderTab();
+    } else {
+      showLoading('tabContent', 'Carregando relatórios e gestão...');
+    }
+    loadData(false);
   }
 
   async function loadData(showMsg = false) {
     const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
     if (!r.ok) return toast(r.error, 'error');
     DB = r;
+    setCachedData('pedagogico', DB);
     renderKPIs();
     renderTab();
-    if (showMsg) toast('Painel pedagógico atualizado!', 'success');
+    if (showMsg) toast('Painel atualizado!', 'success');
   }
 
   function switchTab(tab, btn) {
@@ -77,16 +164,14 @@
   }
 
   function renderKPIs() {
-    const fila = DB.leads.filter(l => l.Status_Geral === 'AGUARDANDO_PEDAGOGICO').length;
-    const cursando = DB.leads.filter(l => l.Status_Geral === 'EM_CURSO').length;
-    const aprovados = DB.leads.filter(l => ['APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral)).length;
+    const L = DB.leads || [];
     const cards = [
-      { label: 'Aguardando Liberação', val: fila, icon: 'fa-clock' },
-      { label: 'Em Curso no AVA', val: cursando, icon: 'fa-laptop' },
-      { label: 'Aprovados', val: aprovados, icon: 'fa-award' },
-      { label: 'Cursos Ativos', val: DB.cursos.length, icon: 'fa-book' },
-      { label: 'Videoaulas', val: DB.aulas.length, icon: 'fa-video' },
-      { label: 'Questões no Banco', val: DB.questoes.length, icon: 'fa-list-check' }
+      { label: 'Total de Contatos', val: L.length, icon: 'fa-users' },
+      { label: 'Visitas Agendadas', val: L.filter(x => x.Status_Contato_Tele === 'Agendado').length, icon: 'fa-calendar-check' },
+      { label: 'Visitas Feitas', val: L.filter(x => x.Data_Hora_Checkin).length, icon: 'fa-user-check' },
+      { label: 'Matrículas Pagas', val: L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-sack-dollar' },
+      { label: 'No Curso Gratuito', val: L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-graduation-cap' },
+      { label: 'Equipe Ativa', val: (DB.usuarios || []).filter(u => u.Status === 'Ativo').length, icon: 'fa-user-shield' }
     ];
     document.getElementById('kpiRow').innerHTML = cards.map(c => `
       <div class="col-6 col-md-4 col-xl-2">
@@ -101,69 +186,135 @@
   }
 
   function renderTab() {
+    CHARTS.forEach(c => c.destroy()); CHARTS = [];
     const box = document.getElementById('tabContent');
 
-    if (ACTIVE_TAB === 'alunos') {
-      const alunos = DB.leads.filter(l =>
-        ['AGUARDANDO_PEDAGOGICO', 'EM_CURSO', 'APROVADO_CERTIFICADO', 'CONCLUIDO', 'REPROVADO'].includes(l.Status_Geral)
-      );
+    if (ACTIVE_TAB === 'relatorios') {
+      const L = DB.leads || [];
+      const teleNames = [...new Set([...(DB.teleUsers || []).map(u => u.nome), ...L.map(x => x.Atendente_Tele).filter(Boolean)])];
+      const teleRows = teleNames.map(nome => {
+        const meus = L.filter(x => x.Atendente_Tele === nome);
+        const ag = meus.filter(x => x.Status_Contato_Tele === 'Agendado').length;
+        const comp = meus.filter(x => x.Data_Hora_Checkin).length;
+        const sr = meus.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length;
+        const pg = meus.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length;
+        const taxa = ag > 0 ? Math.round((comp / ag) * 100) + '%' : '0%';
+        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td>${ag}</td><td>${sr}</td><td class="fw-bold text-primary">${comp} (${taxa})</td><td class="fw-bold text-success">${pg}</td></tr>`;
+      }).join('');
+
+      const consNames = [...new Set([...(DB.consultores || []), ...L.map(x => x.Consultor_Responsavel).filter(Boolean)])];
+      const consRows = consNames.map(nome => {
+        const meus = L.filter(x => x.Consultor_Responsavel === nome);
+        const pg = meus.filter(x => x.Desfecho === 'MATRICULADO_PAGO').length;
+        const combo = meus.filter(x => x.Desfecho === 'PAGO_E_GRATUITO').length;
+        const grat = meus.filter(x => x.Desfecho === 'APENAS_GRATUITO').length;
+        const recap = meus.filter(x => x.Status_Geral === 'RECAPTURA').length;
+        return `<tr><td class="fw-semibold">${nome}</td><td>${meus.length}</td><td class="fw-bold text-success">${pg + combo}</td><td>${combo}</td><td>${grat}</td><td class="text-danger">${recap}</td></tr>`;
+      }).join('');
+
       box.innerHTML = `
-        <div class="card-educ p-3">
-          <h5 class="fw-bold mb-3">Alunos do Curso Gratuito (${alunos.length})</h5>
-          <div class="table-responsive"><table class="table table-hover">
-            <thead><tr><th>Código</th><th>Aluno / Curso</th><th>Início Previsto</th><th>Login AVA</th><th>Frequência</th><th>Nota</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>${alunos.map(l => {
-              const prog = DB.progresso.filter(p => p.Codigo_Voucher === l.Codigo_Voucher);
-              const concluidas = prog.filter(p => p.Concluido === 'SIM').length;
-              const cursoObj = DB.cursos.find(c => String(c.Nome_Curso).toLowerCase() === String(l.Curso_Gratuito).toLowerCase()) || DB.cursos[0];
-              const totalAulas = cursoObj ? DB.aulas.filter(a => a.ID_Curso === cursoObj.ID_Curso).length : 4;
-              const freqText = `${concluidas}/${totalAulas || 4} aulas`;
-              let btns = '';
-              if (l.Status_Geral === 'AGUARDANDO_PEDAGOGICO') {
-                btns += `<button class="btn btn-sm btn-success btn-icon me-1" title="Ativar Acesso AVA" onclick="activateStudent('${l.Codigo_Voucher}')"><i class="fa-solid fa-key"></i></button>`;
-              }
-              if (['EM_CURSO', 'REPROVADO'].includes(l.Status_Geral)) {
-                btns += `<button class="btn btn-sm btn-gold btn-icon me-1" title="Lançar / Conferir Nota Final" onclick="openNota('${l.Codigo_Voucher}')"><i class="fa-solid fa-star"></i></button>`;
-              }
-              return `<tr>
-                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
-                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.Curso_Gratuito || '-'} (${l.Dia_Gratuito || ''} ${l.Horario_Gratuito || ''})</div></td>
-                <td class="small">${l.Data_Inicio_Gratuito || '-'}</td>
-                <td class="small">${l.Login_Aluno ? `<code>${l.Login_Aluno}</code> / <code>${l.Senha_Aluno}</code>` : '<span class="text-muted">Não ativado</span>'}</td>
-                <td><span class="badge bg-light text-dark border">${freqText}</span></td>
-                <td class="fw-bold">${l.Nota_Final !== '' ? l.Nota_Final : '-'}</td>
-                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
-                <td class="text-nowrap">${btns}</td>
-              </tr>`;
-            }).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">Nenhum aluno na fila pedagógica ainda.</td></tr>'}
-            </tbody>
-          </table></div>
+        <div class="row g-3 mb-3">
+          <div class="col-lg-6">
+            <div class="card-educ p-3 h-100">
+              <h6 class="fw-bold mb-2"><i class="fa-solid fa-headset text-warning me-1"></i>Desempenho — Telemarketing</h6>
+              <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Atendente</th><th>Contatos</th><th>Agend.</th><th>S/ Ret.</th><th>Visitas</th><th>Pagos</th></tr></thead>
+                <tbody>${teleRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card-educ p-3 h-100">
+              <h6 class="fw-bold mb-2"><i class="fa-solid fa-briefcase text-warning me-1"></i>Desempenho — Consultores</h6>
+              <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+                <thead><tr><th>Consultor</th><th>Atendidos</th><th>Total Pagos</th><th>Combos</th><th>Só Gratuito</th><th>Recaptura</th></tr></thead>
+                <tbody>${consRows || '<tr><td colspan="6" class="text-center text-muted">Sem dados.</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-7"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Funil Geral do Projeto</h6><div class="chart-box"><canvas id="cFunil"></canvas></div></div></div>
+          <div class="col-md-5"><div class="card-educ p-3"><h6 class="fw-bold mb-2">Desfechos dos Atendimentos</h6><div class="chart-box"><canvas id="cDesf"></canvas></div></div></div>
         </div>`;
+
+      CHARTS.push(new Chart(document.getElementById('cFunil'), {
+        type: 'bar',
+        data: {
+          labels: ['Contatos', 'Agendados', 'Visitas Feitas', 'Gratuito', 'Pagos'],
+          datasets: [{
+            data: [
+              L.length,
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Data_Hora_Checkin).length,
+              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length
+            ],
+            backgroundColor: ['#6c757d', '#ff6b00', '#0d6efd', '#17a2b8', '#d4af37']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      }));
+
+      CHARTS.push(new Chart(document.getElementById('cDesf'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Matrícula Paga', 'Combo', 'Só Gratuito', 'Recaptura'],
+          datasets: [{
+            data: [
+              L.filter(x => x.Desfecho === 'MATRICULADO_PAGO').length,
+              L.filter(x => x.Desfecho === 'PAGO_E_GRATUITO').length,
+              L.filter(x => x.Desfecho === 'APENAS_GRATUITO').length,
+              L.filter(x => x.Desfecho === 'RECAPTURA').length
+            ],
+            backgroundColor: ['#d4af37', '#198754', '#0dcaf0', '#dc3545']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      }));
     }
-    else if (ACTIVE_TAB === 'cursos') {
+    else if (ACTIVE_TAB === 'usuarios') {
       box.innerHTML = `
         <div class="row g-3">
           <div class="col-lg-4">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Cadastrar Curso Gratuito</h6>
-              <form onsubmit="saveCurso(event)">
-                <div class="mb-2"><label class="form-label small fw-semibold">Nome do Curso *</label><input id="cNome" class="form-control form-control-sm" placeholder="Ex: Excel 2019" required></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Carga Horária</label><input id="cCarga" class="form-control form-control-sm" value="8h"></div>
-                <div class="mb-3"><label class="form-label small fw-semibold">Descrição</label><textarea id="cDesc" class="form-control form-control-sm" rows="2"></textarea></div>
-                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-plus me-1"></i>Salvar Curso</button>
+              <h6 class="fw-bold mb-3"><i class="fa-solid fa-user-plus text-warning me-1"></i>Cadastrar Novo Acesso</h6>
+              <form onsubmit="createUser(event)">
+                <div class="mb-2"><label class="form-label small fw-semibold">Nome Completo *</label><input id="nuNome" class="form-control form-control-sm" placeholder="Ex: Maria Silva" required></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Login *</label><input id="nuLogin" class="form-control form-control-sm" placeholder="Ex: maria" required></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Senha *</label><input id="nuSenha" class="form-control form-control-sm" placeholder="Ex: 1234" required></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Setor *</label>
+                  <select id="nuPerfil" class="form-select form-select-sm">
+                    <option value="Telemarketing">Telemarketing</option>
+                    <option value="Consultor">Consultor Comercial</option>
+                    <option value="Recepcao">Secretaria / Recepção</option>
+                    <option value="Gerencia">Gerência Comercial</option>
+                    <option value="Pedagogico">Pedagógico (Admin)</option>
+                  </select>
+                </div>
+                <button class="btn btn-educ btn-sm w-100">Habilitar Acesso</button>
               </form>
             </div>
           </div>
           <div class="col-lg-8">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Cursos Cadastrados (${DB.cursos.length})</h6>
+              <h6 class="fw-bold mb-3">Equipe &amp; Controle de Acessos (${(DB.usuarios || []).length})</h6>
               <div class="table-responsive"><table class="table table-sm table-hover">
-                <thead><tr><th>ID</th><th>Curso</th><th>Carga</th><th>Descrição</th><th>Ação</th></tr></thead>
-                <tbody>${DB.cursos.map(c => `
+                <thead><tr><th>Nome</th><th>Login / Senha</th><th>Setor</th><th>Último Acesso</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody>${(DB.usuarios || []).map(u => `
                   <tr>
-                    <td><code>${c.ID_Curso}</code></td><td class="fw-semibold">${c.Nome_Curso}</td>
-                    <td>${c.Carga_Horaria}</td><td class="small text-muted">${c.Descricao}</td>
-                    <td><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir curso" onclick="delItem('curso','${c.ID_Curso}')"><i class="fa-solid fa-trash"></i></button></td>
+                    <td class="fw-semibold">${u.Nome}</td>
+                    <td class="small"><code>${u.Login}</code> / <span class="text-muted">${u.Senha}</span></td>
+                    <td class="small">${u.Perfil}</td>
+                    <td class="small text-muted">${u.Ultimo_Acesso || '-'}</td>
+                    <td><span class="badge ${u.Status==='Ativo'?'bg-success':'bg-danger'}">${u.Status}</span></td>
+                    <td class="text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary btn-icon me-1" title="Editar Nome / Senha / Setor" onclick="openEditUser('${u.ID}')"><i class="fa-solid fa-pen"></i></button>
+                      <button class="btn btn-sm btn-outline-secondary btn-icon me-1" title="${u.Status==='Ativo'?'Bloquear Acesso':'Reativar Acesso'}" onclick="toggleUser('${u.ID}','${u.Status==='Ativo'?'Bloqueado':'Ativo'}')">
+                        <i class="fa-solid ${u.Status==='Ativo'?'fa-ban':'fa-check'}"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-warning btn-icon" title="Resetar senha p/ 1234" onclick="resetPass('${u.ID}')"><i class="fa-solid fa-key"></i></button>
+                    </td>
                   </tr>`).join('')}
                 </tbody>
               </table></div>
@@ -171,80 +322,92 @@
           </div>
         </div>`;
     }
-    else if (ACTIVE_TAB === 'aulas') {
-      const cursoOpts = DB.cursos.map(c => `<option value="${c.ID_Curso}">${c.Nome_Curso}</option>`).join('');
+    else if (ACTIVE_TAB === 'cursos_pagos') {
       box.innerHTML = `
         <div class="row g-3">
           <div class="col-lg-4">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Adicionar Videoaula (YouTube)</h6>
-              <form onsubmit="saveAula(event)">
-                <div class="mb-2"><label class="form-label small fw-semibold">Curso *</label><select id="aCurso" class="form-select form-select-sm">${cursoOpts}</select></div>
-                <div class="row g-2 mb-2">
-                  <div class="col-4"><label class="form-label small fw-semibold">Ordem</label><input type="number" id="aOrdem" class="form-control form-control-sm" value="${DB.aulas.length + 1}" required></div>
-                  <div class="col-8"><label class="form-label small fw-semibold">% Mínimo Assistido</label><input type="number" id="aMinPct" class="form-control form-control-sm" value="80" min="10" max="100" required></div>
+              <h6 class="fw-bold mb-3"><i class="fa-solid fa-plus text-warning me-1"></i>Novo Curso Comercial</h6>
+              <form onsubmit="createCursoPago(event)">
+                <div class="mb-2"><label class="form-label small fw-semibold">Nome do Curso (com sigla) *</label><input id="cpNome" class="form-control form-control-sm" placeholder="Ex: Assistente Administrativo - AA" required></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Área de Triagem *</label>
+                  <select id="cpArea" class="form-select form-select-sm">
+                    <option>Área Administrativa</option>
+                    <option>Área da Saúde</option>
+                    <option>Área de Design</option>
+                    <option>Área Tecnológica</option>
+                    <option>Área de Mídia Digital</option>
+                  </select>
                 </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Título da Aula *</label><input id="aTitulo" class="form-control form-control-sm" placeholder="Ex: Encontro 1 - Primeiros Passos" required></div>
-                <div class="mb-3"><label class="form-label small fw-semibold">Link do YouTube (Não listado) *</label><input id="aLink" class="form-control form-control-sm" placeholder="https://youtu.be/..." required></div>
-                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-plus me-1"></i>Salvar Videoaula</button>
+                <button class="btn btn-educ btn-sm w-100">Cadastrar Curso</button>
               </form>
             </div>
           </div>
           <div class="col-lg-8">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Grade de Videoaulas (${DB.aulas.length})</h6>
+              <h6 class="fw-bold mb-3">Cursos Disponíveis para os Consultores (${(DB.cursosPagos || []).length})</h6>
               <div class="table-responsive"><table class="table table-sm table-hover">
-                <thead><tr><th>Curso</th><th>Ordem</th><th>Título</th><th>Mín.</th><th>YouTube ID</th><th>Ação</th></tr></thead>
-                <tbody>${DB.aulas.sort((a,b)=>a.Ordem-b.Ordem).map(a => {
-                  const cn = (DB.cursos.find(c => c.ID_Curso === a.ID_Curso) || {}).Nome_Curso || a.ID_Curso;
-                  return `<tr>
-                    <td class="small">${cn}</td><td><span class="badge bg-dark">${a.Ordem}</span></td>
-                    <td class="fw-semibold">${a.Titulo}</td><td>${a.Tempo_Minimo_Pct}%</td>
-                    <td><code>${extractYouTubeId(a.Link_YouTube)}</code></td>
-                    <td><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir aula" onclick="delItem('aula','${a.ID_Aula}')"><i class="fa-solid fa-trash"></i></button></td>
-                  </tr>`;
-                }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma videoaula cadastrada.</td></tr>'}
+                <thead><tr><th>Curso</th><th>Área</th><th>Ações</th></tr></thead>
+                <tbody>${(DB.cursosPagos || []).map(c => `
+                  <tr>
+                    <td class="fw-semibold">${c.Nome_Curso}</td>
+                    <td><span class="badge bg-light text-dark border">${c.Area}</span></td>
+                    <td class="text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary btn-icon me-1" title="Editar curso" onclick="openEditCurso('${c.ID_Curso_Pago}')"><i class="fa-solid fa-pen"></i></button>
+                      <button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir curso" onclick="delCursoPago('${c.ID_Curso_Pago}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                  </tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted py-3">Nenhum curso cadastrado.</td></tr>'}
                 </tbody>
               </table></div>
             </div>
           </div>
         </div>`;
     }
-    else if (ACTIVE_TAB === 'questoes') {
-      const cursoOpts = DB.cursos.map(c => `<option value="${c.ID_Curso}">${c.Nome_Curso}</option>`).join('');
+    else if (ACTIVE_TAB === 'leads') {
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0">Base Completa de Leads (${(DB.leads || []).length})</h5>
+            <input id="buscaMaster" class="form-control form-control-sm" style="max-width:260px;" placeholder="Buscar nome ou código..." onkeyup="filterRows()">
+          </div>
+          <div class="table-responsive"><table class="table table-hover" id="tblMaster">
+            <thead><tr><th>Código</th><th>Nome / WhatsApp</th><th>Tele / Consultor</th><th>Desfecho / Curso</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>${(DB.leads || []).map(l => `
+              <tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
+                <td class="small">Tele: ${l.Atendente_Tele || '-'}<br>Cons: ${l.Consultor_Responsavel || '-'}</td>
+                <td class="small">${l.Desfecho || '-'} ${l.Curso_Contratado ? `<br><strong>${l.Curso_Contratado}</strong> (R$ ${l.Valor_Acertado || '-'})` : ''}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td class="text-nowrap">
+                  <button class="btn btn-sm btn-dark btn-icon me-1" title="Editar Lead" onclick="openMasterEdit('${l.Codigo_Voucher}')"><i class="fa-solid fa-pen-to-square"></i></button>
+                  <button class="btn btn-sm btn-outline-dark btn-icon" title="Termo de Contemplação" onclick="printContemp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum registro.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'config') {
       box.innerHTML = `
         <div class="row g-3">
           <div class="col-lg-5">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Nova Questão da Prova Final</h6>
-              <form onsubmit="saveQuestao(event)">
-                <div class="mb-2"><label class="form-label small fw-semibold">Curso</label><select id="qCurso" class="form-select form-select-sm">${cursoOpts}</select></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Enunciado *</label><textarea id="qEnun" class="form-control form-control-sm" rows="2" required></textarea></div>
-                <div class="mb-1"><input id="qA" class="form-control form-control-sm" placeholder="Alternativa A" required></div>
-                <div class="mb-1"><input id="qB" class="form-control form-control-sm" placeholder="Alternativa B" required></div>
-                <div class="mb-1"><input id="qC" class="form-control form-control-sm" placeholder="Alternativa C" required></div>
-                <div class="mb-2"><input id="qD" class="form-control form-control-sm" placeholder="Alternativa D" required></div>
-                <div class="mb-3"><label class="form-label small fw-semibold">Gabarito Correto</label>
-                  <select id="qGab" class="form-select form-select-sm"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
-                </div>
-                <button class="btn btn-educ btn-sm w-100"><i class="fa-solid fa-plus me-1"></i>Adicionar à Prova Final</button>
+              <h6 class="fw-bold mb-3">Configurações Globais &amp; PDFs</h6>
+              <form onsubmit="saveConfig(event)">
+                <div class="mb-2"><label class="form-label small fw-semibold">Nota Mínima Certificado</label><input id="cfgNota" class="form-control form-control-sm" value="${DB.config.NOTA_MINIMA || '7.0'}"></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Endereço nos Termos</label><textarea id="cfgEnd" class="form-control form-control-sm" rows="3">${DB.config.ENDERECO_PADRAO || ''}</textarea></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Curso Gratuito Padrão</label><input id="cfgCurso" class="form-control form-control-sm" value="${DB.config.CURSO_GRATUITO_PADRAO || 'Excel 2019'}"></div>
+                <button class="btn btn-educ btn-sm w-100">Salvar Configurações</button>
               </form>
             </div>
           </div>
           <div class="col-lg-7">
             <div class="card-educ p-3">
-              <h6 class="fw-bold mb-3">Banco de Questões (${DB.questoes.length})</h6>
-              <div class="table-responsive"><table class="table table-sm table-hover">
-                <thead><tr><th>Curso</th><th>Enunciado</th><th>Gab.</th><th>Ação</th></tr></thead>
-                <tbody>${DB.questoes.map(q => {
-                  const cn = (DB.cursos.find(c => c.ID_Curso === q.ID_Curso) || {}).Nome_Curso || q.ID_Curso;
-                  return `<tr>
-                    <td class="small">${cn}</td><td class="small">${q.Enunciado}</td>
-                    <td><span class="badge bg-success">${q.Gabarito}</span></td>
-                    <td><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir questão" onclick="delItem('questao','${q.ID_Questao}')"><i class="fa-solid fa-trash"></i></button></td>
-                  </tr>`;
-                }).join('') || '<tr><td colspan="4" class="text-center text-muted py-4">Nenhuma questão cadastrada.</td></tr>'}
-                </tbody>
+              <h6 class="fw-bold mb-3">Log de Auditoria (Últimas ações da equipe)</h6>
+              <div class="table-responsive" style="max-height:380px;"><table class="table table-sm">
+                <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead>
+                <tbody>${(DB.logs || []).map(g => `<tr><td class="small">${g.Data_Hora}</td><td class="small">${g.Usuario}</td><td><span class="badge bg-light text-dark border">${g.Acao}</span></td><td class="small">${g.Codigo_Afetado}</td><td class="small text-muted">${g.Detalhes}</td></tr>`).join('')}</tbody>
               </table></div>
             </div>
           </div>
@@ -253,50 +416,82 @@
     initTooltips();
   }
 
-  async function activateStudent(codigo) {
-    const r = await api({ action: 'activateStudent', perfil: USER.perfil, usuario: USER.nome, codigo });
-    if (r.ok) { toast(`AVA ativado! Login: ${r.login} | Senha: ${r.senha}`, 'success'); loadData(); }
-    else toast(r.error, 'error');
+  function filterRows() {
+    const t = buscaMaster.value.toLowerCase();
+    document.querySelectorAll('#tblMaster tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
   }
+  function printContemp(code) { printTermoContemplacao(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
 
-  function openNota(codigo) {
-    const l = DB.leads.find(x => x.Codigo_Voucher === codigo);
-    ntCodigo.value = codigo; ntNome.textContent = l.Nome; ntValor.value = l.Nota_Final || '';
-    ntMin.textContent = DB.config.NOTA_MINIMA || '7.0';
-    new bootstrap.Modal(document.getElementById('modalNota')).show();
-  }
-
-  document.getElementById('formNota').addEventListener('submit', async (e) => {
+  // --- USUÁRIOS ---
+  async function createUser(e) {
     e.preventDefault();
-    const r = await api({ action: 'finalizeStudent', perfil: USER.perfil, usuario: USER.nome, codigo: ntCodigo.value, notaFinal: ntValor.value });
-    if (r.ok) {
-      bootstrap.Modal.getInstance(document.getElementById('modalNota')).hide();
-      toast(r.aprovado ? 'Aprovado! Comercial notificado para emitir certificado.' : 'Nota abaixo da média.', r.aprovado ? 'success' : 'info');
-      loadData();
-    } else toast(r.error, 'error');
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'create', nome: nuNome.value, login: nuLogin.value, senha: nuSenha.value, targetPerfil: nuPerfil.value });
+    if (r.ok) { localStorage.removeItem('educ_login_dir'); toast('Usuário habilitado!', 'success'); loadData(); } else toast(r.error, 'error');
+  }
+  function openEditUser(id) {
+    const u = DB.usuarios.find(x => x.ID === id);
+    euId.value = u.ID; euNome.value = u.Nome; euLogin.value = u.Login; euPerfil.value = u.Perfil; euSenha.value = '';
+    new bootstrap.Modal(document.getElementById('modalEditUser')).show();
+  }
+  document.getElementById('formEditUser').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'edit', targetId: euId.value, nome: euNome.value, login: euLogin.value, targetPerfil: euPerfil.value, senha: euSenha.value });
+    if (r.ok) { bootstrap.Modal.getInstance(document.getElementById('modalEditUser')).hide(); localStorage.removeItem('educ_login_dir'); toast('Usuário atualizado!', 'success'); loadData(); } else toast(r.error, 'error');
   });
-
-  async function saveCurso(e) {
-    e.preventDefault();
-    const r = await api({ action: 'saveCurso', perfil: USER.perfil, usuario: USER.nome, nomeCurso: cNome.value, cargaHoraria: cCarga.value, descricao: cDesc.value });
-    if (r.ok) { toast('Curso salvo!', 'success'); loadData(); } else toast(r.error, 'error');
+  async function toggleUser(id, status) {
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'toggle', targetId: id, status });
+    if (r.ok) { localStorage.removeItem('educ_login_dir'); toast(`Usuário alterado para ${status}.`, 'info'); loadData(); }
+  }
+  async function resetPass(id) {
+    const r = await api({ action: 'manageUser', perfil: USER.perfil, usuario: USER.nome, subAction: 'resetPass', targetId: id, senha: '1234' });
+    if (r.ok) toast('Senha redefinida para 1234.', 'success');
   }
 
-  async function saveAula(e) {
+  // --- CURSOS COMERCIAIS ---
+  async function createCursoPago(e) {
     e.preventDefault();
-    const r = await api({ action: 'saveAula', perfil: USER.perfil, usuario: USER.nome, idCurso: aCurso.value, ordem: aOrdem.value, titulo: aTitulo.value, linkYoutube: aLink.value, tempoMinimo: aMinPct.value });
-    if (r.ok) { toast('Videoaula adicionada!', 'success'); loadData(); } else toast(r.error, 'error');
+    const r = await api({ action: 'saveCursoPago', perfil: USER.perfil, usuario: USER.nome, nomeCurso: cpNome.value, area: cpArea.value });
+    if (r.ok) { toast('Curso cadastrado!', 'success'); loadData(); } else toast(r.error, 'error');
+  }
+  function openEditCurso(id) {
+    const c = DB.cursosPagos.find(x => x.ID_Curso_Pago === id);
+    ecId.value = c.ID_Curso_Pago; ecNome.value = c.Nome_Curso; ecArea.value = c.Area;
+    new bootstrap.Modal(document.getElementById('modalEditCurso')).show();
+  }
+  document.getElementById('formEditCurso').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({ action: 'saveCursoPago', perfil: USER.perfil, usuario: USER.nome, idCursoPago: ecId.value, nomeCurso: ecNome.value, area: ecArea.value });
+    if (r.ok) { bootstrap.Modal.getInstance(document.getElementById('modalEditCurso')).hide(); toast('Curso atualizado!', 'success'); loadData(); } else toast(r.error, 'error');
+  });
+  async function delCursoPago(id) {
+    const r = await api({ action: 'deleteItem', perfil: USER.perfil, usuario: USER.nome, targetType: 'cursoPago', id });
+    if (r.ok) { toast('Curso excluído.', 'info'); loadData(); } else toast(r.error, 'error');
   }
 
-  async function saveQuestao(e) {
-    e.preventDefault();
-    const r = await api({ action: 'saveQuestao', perfil: USER.perfil, usuario: USER.nome, idCurso: qCurso.value, tipo: 'PROVA_FINAL', enunciado: qEnun.value, altA: qA.value, altB: qB.value, altC: qC.value, altD: qD.value, gabarito: qGab.value });
-    if (r.ok) { toast('Questão adicionada!', 'success'); loadData(); } else toast(r.error, 'error');
+  // --- LEAD MASTER EDIT & CONFIG ---
+  function openMasterEdit(code) {
+    const l = DB.leads.find(x => x.Codigo_Voucher === code);
+    meCodigo.value = code; meNome.value = l.Nome; meWhats.value = l.WhatsApp; meStatus.value = l.Status_Geral;
+    meConsultor.value = l.Consultor_Responsavel || ''; meValor.value = l.Valor_Acertado || '';
+    meCursoPago.value = l.Curso_Contratado || ''; meTipoMat.value = l.Tipo_Matricula || ''; meNota.value = l.Nota_Final || '';
+    new bootstrap.Modal(document.getElementById('modalMasterEdit')).show();
   }
-
-  async function delItem(targetType, id) {
-    const r = await api({ action: 'deleteItem', perfil: USER.perfil, usuario: USER.nome, targetType, id });
-    if (r.ok) { toast('Item removido.', 'info'); loadData(); } else toast(r.error, 'error');
+  document.getElementById('formMasterEdit').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({
+      action: 'masterEditLead', perfil: USER.perfil, usuario: USER.nome, codigo: meCodigo.value,
+      updates: {
+        Nome: meNome.value, WhatsApp: meWhats.value, Status_Geral: meStatus.value,
+        Consultor_Responsavel: meConsultor.value, Valor_Acertado: meValor.value,
+        Curso_Contratado: meCursoPago.value, Tipo_Matricula: meTipoMat.value, Nota_Final: meNota.value
+      }
+    });
+    if (r.ok) { bootstrap.Modal.getInstance(document.getElementById('modalMasterEdit')).hide(); toast('Lead atualizado!', 'success'); loadData(); } else toast(r.error, 'error');
+  });
+  async function saveConfig(e) {
+    e.preventDefault();
+    const r = await api({ action: 'saveConfig', perfil: USER.perfil, usuario: USER.nome, configs: { NOTA_MINIMA: cfgNota.value, ENDERECO_PADRAO: cfgEnd.value, CURSO_GRATUITO_PADRAO: cfgCurso.value } });
+    if (r.ok) { toast('Configurações salvas!', 'success'); loadData(); }
   }
 </script>
 </body>
