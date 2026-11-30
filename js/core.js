@@ -29,30 +29,19 @@ function requireAuth(allowedRoles) {
   return user;
 }
 
-// Data de hoje no fuso local (YYYY-MM-DD) para travar datas retroativas
 function todayInputDate() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-
 function isPastDate(dateStr) {
   if (!dateStr) return false;
   return String(dateStr).slice(0, 10) < todayInputDate();
 }
-
-// Aplica trava de data mínima (hoje) em qualquer lista de IDs de inputs
 function lockPastDates(ids) {
   const min = todayInputDate();
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.min = min;
-  });
+  ids.forEach(id => { const el = document.getElementById(id); if (el) el.min = min; });
 }
 
-// Cache rápido por perfil para abrir a tela instantaneamente
 function getCachedData(key) {
   try { return JSON.parse(sessionStorage.getItem('educ_cache_' + key)); } catch { return null; }
 }
@@ -60,7 +49,7 @@ function setCachedData(key, data) {
   try { sessionStorage.setItem('educ_cache_' + key, JSON.stringify(data)); } catch {}
 }
 
-function showLoading(containerId, msg = 'Carregando dados da planilha...') {
+function showLoading(containerId, msg = 'Carregando dados...') {
   const el = document.getElementById(containerId);
   if (el) {
     el.innerHTML = `<div class="card-educ p-5 text-center text-muted">
@@ -70,19 +59,33 @@ function showLoading(containerId, msg = 'Carregando dados da planilha...') {
   }
 }
 
-// Formata '2026-11-26T00:00:00.000Z' ou '2026-11-26' -> '26/11/2026'
+// Formata apenas a DATA (remove 21:00 ou 00:00:00Z se houver)
 function fmtDateBR(val) {
   if (!val) return '-';
   const s = String(val).trim();
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const br = s.match(/^(\d{2}\/\d{2}\/\d{4})/);
+  if (br) return br[1];
   return s;
+}
+
+// Formata apenas a HORA (limpa '30/12/1899 11:37' -> '11:37')
+function fmtTimeBR(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const m = s.match(/(\d{2}:\d{2})/);
+  return m ? m[1] : s;
 }
 
 function toInputDate(val) {
   if (!val) return '';
-  const m = String(val).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return '';
 }
 
 function maskWhatsApp(input) {
@@ -118,8 +121,7 @@ function renderNavbar(sectorTitle, activeFile, onRefresh) {
   const isMaster = user && user.perfil === 'Pedagogico';
   const switcher = isMaster ? `
     <select class="form-select form-select-sm bg-dark text-white border-secondary" style="width:auto;" onchange="if(this.value) location.href=this.value">
-      <option value="pedagogico.html" ${activeFile==='pedagogico.html'?'selected':''}>Painel Pedagógico</option>
-      <option value="master.html" ${activeFile==='master.html'?'selected':''}>Master (Relatórios &amp; Controle)</option>
+      <option value="pedagogico.html" ${activeFile==='pedagogico.html'?'selected':''}>Pedagógico (Admin &amp; Relatórios)</option>
       <option value="gerencia.html" ${activeFile==='gerencia.html'?'selected':''}>Visão Gerência</option>
       <option value="telemarketing.html" ${activeFile==='telemarketing.html'?'selected':''}>Visão Telemarketing</option>
       <option value="recepcao.html" ${activeFile==='recepcao.html'?'selected':''}>Visão Recepção</option>
@@ -151,12 +153,6 @@ function initTooltips() {
   document.querySelectorAll('[title]').forEach(el => new bootstrap.Tooltip(el));
 }
 
-function extractYouTubeId(url) {
-  if (!url) return '';
-  const m = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : String(url).trim();
-}
-
 function openPrintWindow(title, htmlBody) {
   const w = window.open('', '_blank');
   w.document.write(`<html><head><title>${title}</title>
@@ -172,7 +168,8 @@ function openPrintWindow(title, htmlBody) {
 
 function printTermoContemplacao(l, cfg) {
   const respLine = l.Nome_Responsavel ? `<p><strong>Responsável Legal:</strong> ${l.Nome_Responsavel}</p>` : '';
-  const agLine = l.Data_Agendada ? `<p><strong>Visita Agendada:</strong> ${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada ? 'às ' + l.Hora_Agendada : ''}</p>` : '';
+  const hora = fmtTimeBR(l.Hora_Agendada);
+  const agLine = l.Data_Agendada ? `<p><strong>Visita Agendada:</strong> ${fmtDateBR(l.Data_Agendada)} ${hora ? 'às ' + hora : ''}</p>` : '';
   openPrintWindow('Termo de Contemplação - ' + l.Codigo_Voucher, `
     <div class="header"><h2 style="color:#ff6b00;margin:0;">INSTITUTO TRANSFORMAR</h2><small>Parceria Educ Centro de Ensino</small></div>
     <h3 style="text-align:center;">TERMO DE CONTEMPLAÇÃO</h3>
