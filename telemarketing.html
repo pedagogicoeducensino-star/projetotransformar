@@ -214,40 +214,31 @@
     esBoxRet.classList.toggle('d-none', s !== 'Sem Retorno');
   }
 
-  function buildWhatsAppAgendado(l) {
+function buildWhatsAppAgendado(l) {
     const nome = String(l.Nome || '').trim().toUpperCase();
     const dia = fmtDateBR(l.Data_Agendada);
     const horario = l.Hora_Agendada || 'horário a confirmar';
     const codigo = l.Codigo_Voucher || '';
 
-    const msg = `🎉 *PARABÉNS, ${nome}! VOCÊ FOI CONTEMPLADO(A)!* 🏆
-
-Temos uma ótima notícia para você! 😍
-
-Você foi selecionado(a) para ganhar um curso totalmente gratuito, ofertado pelo *Instituto Transformar, em parceria com a Educ Centro de Ensino*, por meio do Projeto Transformar!
-
-Para garantir sua gratuidade, aguardamos sua visita em nossa unidade no dia *${dia}*, às *${horario}*, para realizar a confirmação e receber as orientações sobre o curso.
-
-📍 *NOSSO ENDEREÇO:*
-Rua João Pessoa, nº 113 – Calçadão da João Pessoa, Edifício Paulo Augusto Vasconcelos.
-
-Como ponto de referência, estamos em frente às Pernambucanas, acima da Casa do Celular, no 1º andar – Educ Centro de Ensino.
-
-🔑 *SEU CÓDIGO DE ACESSO:* 
-*${codigo}*
-
-⚠️ Apresente seu código de acesso no momento da visita para identificarmos sua contemplação.
-
-✨ Aproveite essa oportunidade de investir no seu futuro profissional!
-
-*Instituto Transformar + Educ Centro de Ensino*
-Transformando oportunidades em conquistas!`;
+    const msg =
+      `\u{1F389} *PARABÉNS, ${nome}! VOCÊ FOI CONTEMPLADO(A)!* \u{1F3C6}\n\n` +
+      `Temos uma ótima notícia para você! \u{1F60D}\n\n` +
+      `Você foi selecionado(a) para ganhar um curso totalmente gratuito, ofertado pelo *Instituto Transformar, em parceria com a Educ Centro de Ensino*, por meio do Projeto Transformar!\n\n` +
+      `Para garantir sua gratuidade, aguardamos sua visita em nossa unidade no dia *${dia}*, às *${horario}*, para realizar a confirmação e receber as orientações sobre o curso.\n\n` +
+      `\u{1F4CD} *NOSSO ENDEREÇO:*\n` +
+      `Rua João Pessoa, nº 113 - Calçadão da João Pessoa, Edifício Paulo Augusto Vasconcelos.\n\n` +
+      `Como ponto de referência, estamos em frente às Pernambucanas, acima da Casa do Celular, no 1º andar - Educ Centro de Ensino.\n\n` +
+      `\u{1F511} *SEU CÓDIGO DE ACESSO:*\n*${codigo}*\n\n` +
+      `\u26A0\uFE0F Apresente seu código de acesso no momento da visita para identificarmos sua contemplação.\n\n` +
+      `\u2728 Aproveite essa oportunidade de investir no seu futuro profissional!\n\n` +
+      `*Instituto Transformar + Educ Centro de Ensino*\n` +
+      `Transformando oportunidades em conquistas!`;
 
     const waNum = String(l.WhatsApp || '').replace(/\D/g, '');
     const fullNum = (waNum.startsWith('55') && waNum.length >= 12)
       ? waNum
       : '55' + (waNum.length <= 9 ? '79' + waNum : waNum);
-    return `https://wa.me/${fullNum}?text=${encodeURIComponent(msg)}`;
+    return `https://api.whatsapp.com/send?phone=${fullNum}&text=${encodeURIComponent(msg)}`;
   }
 
   function renderKPIs() {
