@@ -25,8 +25,13 @@
         <label class="form-label small fw-semibold">Setor</label>
         <div class="input-group">
           <span class="input-group-text bg-white"><i class="fa-solid fa-building-user text-muted"></i></span>
-          <select id="loginSetor" class="form-select" onchange="onSetorChange()" required disabled>
-            <option value="">Carregando setores...</option>
+          <select id="loginSetor" class="form-select" onchange="onSetorChange()" required>
+            <option value="">Selecione o setor...</option>
+            <option value="Pedagogico">Pedagógico (Coordenação)</option>
+            <option value="Gerencia">Gerência Comercial</option>
+            <option value="Telemarketing">Telemarketing</option>
+            <option value="Recepcao">Secretaria / Recepção</option>
+            <option value="Consultor">Consultor Comercial</option>
           </select>
         </div>
       </div>
@@ -49,7 +54,7 @@
         </div>
       </div>
 
-      <button type="submit" id="btnLogin" class="btn btn-educ w-100 py-2" disabled>
+      <button type="submit" id="btnLogin" class="btn btn-educ w-100 py-2">
         <i class="fa-solid fa-right-to-bracket me-2"></i>Entrar
       </button>
     </form>
@@ -63,30 +68,28 @@
     window.location.href = ROUTE_BY_ROLE[existing.perfil];
   }
 
-  const SETOR_LABELS = [
-    { key: 'Pedagogico', label: 'Pedagógico (Coordenação)' },
-    { key: 'Gerencia', label: 'Gerência Comercial' },
-    { key: 'Telemarketing', label: 'Telemarketing' },
-    { key: 'Recepcao', label: 'Secretaria / Recepção' },
-    { key: 'Consultor', label: 'Consultor Comercial' }
-  ];
-
   let DIRECTORY = [];
+  let DIR_READY = false;
 
-  async function loadDirectory() {
+  // Carrega cache local imediatamente (0ms)
+  try {
+    const savedDir = JSON.parse(localStorage.getItem('educ_login_dir') || '[]');
+    if (Array.isArray(savedDir) && savedDir.length) {
+      DIRECTORY = savedDir;
+      DIR_READY = true;
+    }
+  } catch {}
+
+  async function refreshDirectory() {
     try {
       const r = await api({ action: 'getLoginDirectory' });
-      if (!r.ok) return toast(r.error || 'Erro ao carregar setores.', 'error');
-      DIRECTORY = r.users || [];
-
-      const sel = document.getElementById('loginSetor');
-      sel.innerHTML = '<option value="">Selecione o setor...</option>' +
-        SETOR_LABELS.map(s => `<option value="${s.key}">${s.label}</option>`).join('');
-      sel.disabled = false;
-      document.getElementById('btnLogin').disabled = false;
-    } catch {
-      toast('Erro de conexão ao carregar setores.', 'error');
-    }
+      if (r.ok && Array.isArray(r.users)) {
+        DIRECTORY = r.users;
+        DIR_READY = true;
+        localStorage.setItem('educ_login_dir', JSON.stringify(r.users));
+        if (document.getElementById('loginSetor').value) onSetorChange();
+      }
+    } catch {}
   }
 
   function onSetorChange() {
@@ -101,6 +104,11 @@
     boxUsr.classList.add('d-none');
 
     if (!setor) return;
+    if (!DIR_READY) {
+      selUsr.innerHTML = '<option value="">Carregando nomes...</option>';
+      boxUsr.classList.remove('d-none');
+      return;
+    }
 
     const list = DIRECTORY.filter(u => u.perfil === setor);
     if (list.length === 0) {
@@ -112,8 +120,9 @@
       hiddenId.value = list[0].id;
       document.getElementById('loginPass').focus();
     } else {
+      const prevVal = selUsr.value;
       selUsr.innerHTML = '<option value="">Selecione seu nome...</option>' +
-        list.map(u => `<option value="${u.id}">${u.nome}</option>`).join('');
+        list.map(u => `<option value="${u.id}" ${prevVal === u.id ? 'selected' : ''}>${u.nome}</option>`).join('');
       selUsr.required = true;
       boxUsr.classList.remove('d-none');
       selUsr.focus();
@@ -146,7 +155,7 @@
     }
   });
 
-  loadDirectory();
+  refreshDirectory();
 </script>
 </body>
 </html>
