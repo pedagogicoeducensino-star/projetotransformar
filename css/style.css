@@ -1,0 +1,69 @@
+:root {
+  --educ-orange: #ff6b00;
+  --educ-orange-dark: #e05a00;
+  --educ-gold: #d4af37;
+  --educ-cream: #fffdf5;
+  --educ-gray: #4a4a4a;
+  --educ-border: #e9e4d5;
+}
+body {
+  font-family: 'Jost', sans-serif;
+  background-color: var(--educ-cream);
+  color: var(--educ-gray);
+  min-height: 100vh;
+}
+.navbar-educ {
+  background: linear-gradient(90deg, #1f1f1f 0%, #2d2d2d 100%);
+  border-bottom: 3px solid var(--educ-orange);
+}
+.brand-badge {
+  background: var(--educ-orange);
+  color: #fff;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+}
+.card-educ {
+  background: #fff;
+  border: 1px solid var(--educ-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+}
+.btn-educ { background-color: var(--educ-orange); color: #fff; border: none; font-weight: 500; }
+.btn-educ:hover { background-color: var(--educ-orange-dark); color: #fff; }
+.btn-gold { background-color: var(--educ-gold); color: #fff; border: none; font-weight: 500; }
+.btn-gold:hover { background-color: #bc9a2c; color: #fff; }
+.kpi-card { border-left: 4px solid var(--educ-orange); transition: transform 0.2s; }
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-value { font-size: 1.7rem; font-weight: 700; color: #222; }
+.nav-pills .nav-link { color: #555; font-weight: 500; border-radius: 8px; }
+.nav-pills .nav-link.active { background-color: var(--educ-orange); color: #fff; }
+.status-pill { font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; display: inline-block; }
+.st-AGUARDANDO_VISITA { background: #fff3cd; color: #856404; }
+.st-PROSPECCAO_TELE { background: #e2e3e5; color: #383d41; }
+.st-NA_RECEPCAO { background: #f8d7da; color: #721c24; animation: pulse 1.8s infinite; }
+.st-EM_ATENDIMENTO { background: #cce5ff; color: #004085; }
+.st-AGUARDANDO_PEDAGOGICO { background: #ffe5cc; color: #993d00; }
+.st-EM_CURSO { background: #d1ecf1; color: #0c5460; }
+.st-APROVADO_CERTIFICADO { background: #d4edda; color: #155724; }
+.st-CONCLUIDO { background: #198754; color: #fff; }
+.st-MATRICULADO_PAGO { background: #d4af37; color: #fff; }
+.st-RECAPTURA { background: #f3e5f5; color: #6a1b9a; }
+.st-REPROVADO { background: #dc3545; color: #fff; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+#toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+.educ-toast {
+  min-width: 280px; padding: 14px 18px; border-radius: 10px; color: #fff;
+  font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  display: flex; align-items: center; gap: 12px; animation: slideIn 0.35s ease forwards;
+}
+.educ-toast.success { background: #198754; }
+.educ-toast.error { background: #dc3545; }
+.educ-toast.info { background: var(--educ-orange); }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.btn-icon { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; }
+.login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.table thead th { background-color: #faf6eb; color: #333; font-weight: 600; font-size: 0.85rem; border-bottom: 2px solid var(--educ-border); }
+.table td { vertical-align: middle; font-size: 0.9rem; }
