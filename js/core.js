@@ -5,27 +5,18 @@ const ROUTE_BY_ROLE = {
   Gerencia: 'gerencia.html',
   Telemarketing: 'telemarketing.html',
   Recepcao: 'recepcao.html',
-  Consultor: 'consultor.html',
-  Aluno: 'ava.html'
+  Consultor: 'consultor.html'
 };
 
 function getUser() {
   try { return JSON.parse(sessionStorage.getItem('educ_user')); } catch { return null; }
 }
-
-function setUser(u) {
-  sessionStorage.setItem('educ_user', JSON.stringify(u));
-}
-
-function logout() {
-  sessionStorage.removeItem('educ_user');
-  window.location.href = 'index.html';
-}
+function setUser(u) { sessionStorage.setItem('educ_user', JSON.stringify(u)); }
+function logout() { sessionStorage.removeItem('educ_user'); window.location.href = 'index.html'; }
 
 function requireAuth(allowedRoles) {
   const user = getUser();
   if (!user) { window.location.href = 'index.html'; return null; }
-  // Pedagógico tem passe livre em qualquer página do sistema
   if (user.perfil === 'Pedagogico') return user;
   if (!allowedRoles.includes(user.perfil)) {
     window.location.href = ROUTE_BY_ROLE[user.perfil] || 'index.html';
@@ -34,13 +25,34 @@ function requireAuth(allowedRoles) {
   return user;
 }
 
+// Formata '2026-11-26T00:00:00.000Z' ou '2026-11-26' -> '26/11/2026'
+function fmtDateBR(val) {
+  if (!val) return '-';
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+
+// Converte para 'YYYY-MM-DD' para preencher <input type="date">
+function toInputDate(val) {
+  if (!val) return '';
+  const m = String(val).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+
+// Máscara automática de WhatsApp: (79) 99999-9999
+function maskWhatsApp(input) {
+  let v = input.value.replace(/\D/g, '').slice(0, 11);
+  if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+  else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if (v.length > 0) v = `(${v}`;
+  input.value = v;
+}
+
 function toast(msg, type = 'info') {
   let box = document.getElementById('toast-container');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'toast-container';
-    document.body.appendChild(box);
-  }
+  if (!box) { box = document.createElement('div'); box.id = 'toast-container'; document.body.appendChild(box); }
   const icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-xmark' : 'fa-bell';
   const el = document.createElement('div');
   el.className = `educ-toast ${type}`;
@@ -102,7 +114,6 @@ function extractYouTubeId(url) {
   return m ? m[1] : String(url).trim();
 }
 
-// --- GERADORES DE PDF COMPARTILHADOS ---
 function openPrintWindow(title, htmlBody) {
   const w = window.open('', '_blank');
   w.document.write(`<html><head><title>${title}</title>
@@ -117,12 +128,16 @@ function openPrintWindow(title, htmlBody) {
 }
 
 function printTermoContemplacao(l, cfg) {
+  const respLine = l.Nome_Responsavel ? `<p><strong>Responsável Legal:</strong> ${l.Nome_Responsavel}</p>` : '';
+  const agLine = l.Data_Agendada ? `<p><strong>Visita Agendada:</strong> ${fmtDateBR(l.Data_Agendada)} ${l.Hora_Agendada ? 'às ' + l.Hora_Agendada : ''}</p>` : '';
   openPrintWindow('Termo de Contemplação - ' + l.Codigo_Voucher, `
     <div class="header"><h2 style="color:#ff6b00;margin:0;">INSTITUTO TRANSFORMAR</h2><small>Parceria Educ Centro de Ensino</small></div>
     <h3 style="text-align:center;">TERMO DE CONTEMPLAÇÃO</h3>
     <p>Prezado(a) <strong>${l.Nome}</strong>,</p>
+    ${respLine}
     <p>Você foi contemplado(a) com uma vaga gratuita em nossos cursos oferecidos pelo Instituto Transformar, com estrutura e apoio da Educ Centro de Ensino.</p>
     <p><strong>Local do Curso:</strong> ${cfg.ENDERECO_PADRAO}</p>
+    ${agLine}
     <p><strong>Documentação Necessária:</strong> RG do Contemplado e Responsável, Comprovante de Residência.</p>
     <div class="code-box">CÓDIGO DE ACESSO: ${l.Codigo_Voucher}</div>
     <p>Apresente este termo e o código de acesso na recepção da escola para garantir sua vaga.</p>
@@ -135,8 +150,9 @@ function printTermoCompromisso(l, cfg) {
   openPrintWindow('Termo de Compromisso - ' + l.Codigo_Voucher, `
     <div class="header"><h2 style="color:#ff6b00;margin:0;">TERMO DE COMPROMISSO — PROJETO TRANSFORMAR</h2><small>Educ Centro de Ensino</small></div>
     <p><strong>Nome:</strong> ${l.Nome} &nbsp;|&nbsp; <strong>Idade:</strong> ${l.Idade || '-'} &nbsp;|&nbsp; <strong>Contato:</strong> ${l.WhatsApp}</p>
+    ${l.Nome_Responsavel ? `<p><strong>Responsável:</strong> ${l.Nome_Responsavel}</p>` : ''}
     <p><strong>Local:</strong> ${cfg.ENDERECO_PADRAO}</p>
-    <p><strong>Curso Ofertado:</strong> ${l.Curso_Gratuito || '-'} &nbsp;|&nbsp; <strong>Início:</strong> ${l.Data_Inicio_Gratuito || '-'} &nbsp;|&nbsp; <strong>Dia/Horário:</strong> ${l.Dia_Gratuito || ''} (${l.Horario_Gratuito || ''})</p>
+    <p><strong>Curso Ofertado:</strong> ${l.Curso_Gratuito || '-'} &nbsp;|&nbsp; <strong>Início:</strong> ${fmtDateBR(l.Data_Inicio_Gratuito)} &nbsp;|&nbsp; <strong>Dia/Horário:</strong> ${l.Dia_Gratuito || ''} (${l.Horario_Gratuito || ''})</p>
     <hr>
     <p style="font-size:0.9rem;">Eu, candidato(a) acima descrito(a), comprometo-me a cumprir as normas do Programa: manter 100% de frequência nos 4 encontros presenciais (com continuidade mediante justificativa comprovada), não repassar a vaga a terceiros, participar das atividades propostas e atingir o aproveitamento mínimo de <strong>${cfg.NOTA_MINIMA || '7.0'}</strong> na avaliação final para emissão do certificado.</p>
     <p style="text-align:right;margin-top:30px;">Aracaju – SE, ${hoje}.</p>
