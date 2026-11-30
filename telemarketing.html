@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telemarketing | Projeto Transformar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="topNav"></div>
+<div id="toast-container"></div>
+
+<div class="container-fluid py-4 px-3 px-md-4">
+  <div id="kpiRow" class="row g-3 mb-4"></div>
+
+  <ul class="nav nav-pills mb-3 gap-2" id="teleTabs">
+    <li class="nav-item"><button class="nav-link active" onclick="switchTab('leads', this)"><i class="fa-solid fa-headset me-1"></i>Meus Leads</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('indicacoes', this)"><i class="fa-solid fa-fire me-1"></i>Indicações Quentes <span id="badgeInd" class="badge bg-dark ms-1">0</span></button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('produtividade', this)"><i class="fa-solid fa-chart-pie me-1"></i>Minha Produtividade</button></li>
+  </ul>
+
+  <div id="tabContent"></div>
+</div>
+
+<!-- MODAL: NOVO LEAD -->
+<div class="modal fade" id="modalNovoLead" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" id="formNovoLead">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-phone-volume text-warning me-2"></i>Cadastrar Lead / Gratuidade</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Nome Completo *</label>
+          <input type="text" id="nlNome" class="form-control" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-8">
+            <label class="form-label small fw-semibold">WhatsApp *</label>
+            <input type="text" id="nlWhats" class="form-control" placeholder="(79) 99999-9999" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Idade</label>
+            <input type="number" id="nlIdade" class="form-control">
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Status do Contato</label>
+            <select id="nlStatus" class="form-select">
+              <option value="Agendado">Agendado (Gerar Termo)</option>
+              <option value="Sem Retorno">Sem Retorno / Não atendeu</option>
+              <option value="Inválido">Número Inválido / Descartado</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Data da Visita</label>
+            <input type="date" id="nlData" class="form-control">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Quem Indicou (opcional)</label>
+          <input type="text" id="nlIndicou" class="form-control" placeholder="Nome de quem indicou">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-educ"><i class="fa-solid fa-check me-1"></i>Salvar e Gerar Código</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ATUALIZAR STATUS DO CONTATO -->
+<div class="modal fade" id="modalEditStatus" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form class="modal-content" id="formEditStatus">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold">Atualizar Contato</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="esCodigo">
+        <p class="small mb-2">Lead: <strong id="esNome"></strong></p>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Status</label>
+          <select id="esStatus" class="form-select form-select-sm">
+            <option value="Agendado">Agendado</option>
+            <option value="Sem Retorno">Sem Retorno</option>
+            <option value="Inválido">Inválido</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label small fw-semibold">Data da Visita</label>
+          <input type="date" id="esData" class="form-control form-control-sm">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-educ btn-sm w-100">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/core.js"></script>
+<script>
+  const USER = requireAuth(['Telemarketing']);
+  let DB = { leads: [], indicacoes: [], config: {} };
+  let ACTIVE_TAB = 'leads';
+  let CHARTS = [];
+
+  if (USER) {
+    renderNavbar('Telemarketing', 'telemarketing.html', 'loadData(true)');
+    loadData();
+  }
+
+  async function loadData(showMsg = false) {
+    const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
+    if (!r.ok) return toast(r.error, 'error');
+    DB = r;
+    const novasInd = DB.indicacoes.filter(i => i.Status_Prospeccao === 'NOVA').length;
+    document.getElementById('badgeInd').textContent = novasInd;
+    renderKPIs();
+    renderTab();
+    if (showMsg) toast('Dados atualizados!', 'success');
+  }
+
+  function switchTab(tab, btn) {
+    ACTIVE_TAB = tab;
+    document.querySelectorAll('#teleTabs .nav-link').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTab();
+  }
+
+  function renderKPIs() {
+    const L = DB.leads;
+    const agend = L.filter(x => x.Status_Contato_Tele === 'Agendado').length;
+    const comp = L.filter(x => x.Data_Hora_Checkin).length;
+    const semRet = L.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length;
+    const pagos = L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length;
+    const taxa = agend > 0 ? Math.round((comp / agend) * 100) + '%' : '0%';
+
+    const cards = [
+      { label: 'Contatos Cadastrados', val: L.length, icon: 'fa-phone' },
+      { label: 'Agendados', val: agend, icon: 'fa-calendar-check' },
+      { label: 'Sem Retorno', val: semRet, icon: 'fa-phone-slash' },
+      { label: 'Compareceram', val: comp, icon: 'fa-user-check' },
+      { label: 'Taxa Comparecimento', val: taxa, icon: 'fa-percent' },
+      { label: 'Virou Matrícula Paga', val: pagos, icon: 'fa-sack-dollar' }
+    ];
+    document.getElementById('kpiRow').innerHTML = cards.map(c => `
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card-educ kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small text-muted fw-medium">${c.label}</span>
+            <i class="fa-solid ${c.icon} text-warning"></i>
+          </div>
+          <div class="kpi-value">${c.val}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderTab() {
+    CHARTS.forEach(c => c.destroy()); CHARTS = [];
+    const box = document.getElementById('tabContent');
+
+    if (ACTIVE_TAB === 'leads') {
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0">Meus Cadastros (${DB.leads.length})</h5>
+            <div class="d-flex gap-2">
+              <input id="buscaTele" class="form-control form-control-sm" placeholder="Filtrar nome ou código..." onkeyup="filterRows()">
+              <button class="btn btn-educ btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#modalNovoLead">
+                <i class="fa-solid fa-plus me-1"></i>Novo Lead
+              </button>
+            </div>
+          </div>
+          <div class="table-responsive"><table class="table table-hover" id="tblTele">
+            <thead><tr><th>Código</th><th>Nome / WhatsApp</th><th>Contato Tele</th><th>Data Visita</th><th>Status na Escola</th><th>Ações</th></tr></thead>
+            <tbody>${DB.leads.map(l => {
+              const waNum = String(l.WhatsApp || '').replace(/\D/g, '');
+              const waLink = `https://wa.me/55${waNum.length <= 9 ? '79' + waNum : waNum}?text=${encodeURIComponent(`Olá ${l.Nome}! Você foi contemplado(a) no Projeto Transformar da Educ Centro de Ensino. Seu código de acesso à gratuidade é *${l.Codigo_Voucher}*.`)}`;
+              return `<tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp} ${l.Quem_Indicou ? '• Ind: ' + l.Quem_Indicou : ''}</div></td>
+                <td class="small fw-semibold">${l.Status_Contato_Tele || '-'}</td>
+                <td class="small">${l.Data_Agendada || '-'}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td class="text-nowrap">
+                  <button class="btn btn-sm btn-outline-primary btn-icon me-1" title="Atualizar Status/Data" onclick="openEditStatus('${l.Codigo_Voucher}')"><i class="fa-solid fa-pen"></i></button>
+                  <button class="btn btn-sm btn-outline-dark btn-icon me-1" title="Imprimir Termo de Contemplação" onclick="printContemp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>
+                  <a href="${waLink}" target="_blank" class="btn btn-sm btn-outline-success btn-icon" title="Enviar WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lead cadastrado ainda.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'indicacoes') {
+      const novas = DB.indicacoes.filter(i => i.Status_Prospeccao === 'NOVA');
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <h5 class="fw-bold mb-3"><i class="fa-solid fa-fire text-warning me-2"></i>Indicações Captadas na Ficha Física (${novas.length})</h5>
+          <div class="table-responsive"><table class="table table-hover">
+            <thead><tr><th>Data</th><th>Nome do Indicado</th><th>WhatsApp</th><th>Quem Indicou</th><th>Ação</th></tr></thead>
+            <tbody>${novas.map(i => `
+              <tr>
+                <td class="small">${i.Data}</td><td class="fw-semibold">${i.Nome_Indicado}</td>
+                <td>(${i.DDD}) ${i.WhatsApp}</td><td class="small">${i.Nome_Indicador} (${i.Codigo_Indicador})</td>
+                <td><button class="btn btn-educ btn-sm" onclick="claimInd('${i.ID}')"><i class="fa-solid fa-hand-pointer me-1"></i>Assumir Lead</button></td>
+              </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma indicação nova no momento.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'produtividade') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Status dos Contatos</h6><canvas id="cStatus" height="220"></canvas></div></div>
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Conversão dos Meus Agendamentos</h6><canvas id="cConv" height="220"></canvas></div></div>
+        </div>`;
+      const L = DB.leads;
+      CHARTS.push(new Chart(document.getElementById('cStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Agendado', 'Sem Retorno', 'Inválido'],
+          datasets: [{
+            data: [
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Status_Contato_Tele === 'Sem Retorno').length,
+              L.filter(x => x.Status_Contato_Tele === 'Inválido').length
+            ],
+            backgroundColor: ['#198754', '#ffc107', '#dc3545']
+          }]
+        }
+      }));
+      CHARTS.push(new Chart(document.getElementById('cConv'), {
+        type: 'bar',
+        data: {
+          labels: ['Agendados', 'Compareceram', 'Gratuito', 'Pagos'],
+          datasets: [{
+            data: [
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Data_Hora_Checkin).length,
+              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length
+            ],
+            backgroundColor: ['#ff6b00', '#0d6efd', '#17a2b8', '#d4af37']
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      }));
+    }
+    initTooltips();
+  }
+
+  function filterRows() {
+    const t = buscaTele.value.toLowerCase();
+    document.querySelectorAll('#tblTele tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
+  }
+  function printContemp(code) { printTermoContemplacao(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
+
+  document.getElementById('formNovoLead').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({
+      action: 'createLead', usuario: USER.nome, perfil: USER.perfil,
+      nome: nlNome.value, whatsapp: nlWhats.value, idade: nlIdade.value,
+      statusContato: nlStatus.value, dataAgendada: nlData.value, quemIndicou: nlIndicou.value
+    });
+    if (r.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('modalNovoLead')).hide();
+      e.target.reset();
+      toast(`Lead cadastrado! Código: ${r.codigo}`, 'success');
+      loadData();
+    } else toast(r.error, 'error');
+  });
+
+  function openEditStatus(code) {
+    const l = DB.leads.find(x => x.Codigo_Voucher === code);
+    esCodigo.value = code; esNome.textContent = l.Nome;
+    esStatus.value = l.Status_Contato_Tele || 'Agendado'; esData.value = l.Data_Agendada || '';
+    new bootstrap.Modal(document.getElementById('modalEditStatus')).show();
+  }
+
+  document.getElementById('formEditStatus').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api({ action: 'updateTeleStatus', usuario: USER.nome, codigo: esCodigo.value, statusContato: esStatus.value, dataAgendada: esData.value });
+    if (r.ok) { bootstrap.Modal.getInstance(document.getElementById('modalEditStatus')).hide(); toast('Contato atualizado!', 'success'); loadData(); }
+    else toast(r.error, 'error');
+  });
+
+  async function claimInd(id) {
+    const r = await api({ action: 'claimIndicacao', usuario: USER.nome, idIndicacao: id });
+    if (r.ok) { toast(`Indicação assumida! Código: ${r.codigo}`, 'success'); loadData(); }
+    else toast(r.error, 'error');
+  }
+</script>
+</body>
+</html>

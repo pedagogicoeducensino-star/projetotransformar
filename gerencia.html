@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerência Comercial | Projeto Transformar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="topNav"></div>
+<div id="toast-container"></div>
+
+<div class="container-fluid py-4 px-3 px-md-4">
+  <div id="kpiRow" class="row g-3 mb-4"></div>
+
+  <ul class="nav nav-pills mb-3 gap-2" id="gerTabs">
+    <li class="nav-item"><button class="nav-link active" onclick="switchTab('fila', this)"><i class="fa-solid fa-people-arrows me-1"></i>Recepção &amp; Distribuição</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('recaptura', this)"><i class="fa-solid fa-rotate-left me-1"></i>Recaptura</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('certificados', this)"><i class="fa-solid fa-award me-1"></i>Certificados</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Gráficos &amp; Desempenho</button></li>
+  </ul>
+
+  <div id="tabContent"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/core.js"></script>
+<script>
+  const USER = requireAuth(['Gerencia']);
+  let DB = { leads: [], consultores: [], config: {} };
+  let ACTIVE_TAB = 'fila';
+  let CHARTS = [];
+
+  if (USER) {
+    renderNavbar('Gerência Comercial', 'gerencia.html', 'loadData(true)');
+    loadData();
+    setInterval(() => loadData(false, true), 30000);
+  }
+
+  async function loadData(showMsg = false, silent = false) {
+    const prevRecep = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
+    const r = await api({ action: 'getData', perfil: USER.perfil, usuario: USER.nome });
+    if (!r.ok) return toast(r.error, 'error');
+    DB = r;
+    const nowRecep = DB.leads.filter(l => l.Status_Geral === 'NA_RECEPCAO').length;
+    if (silent && nowRecep > prevRecep) toast('Novo visitante acabou de chegar na Recepção!', 'info');
+    renderKPIs();
+    renderTab();
+    if (showMsg) toast('Painel da Gerência atualizado!', 'success');
+  }
+
+  function switchTab(tab, btn) {
+    ACTIVE_TAB = tab;
+    document.querySelectorAll('#gerTabs .nav-link').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTab();
+  }
+
+  function renderKPIs() {
+    const L = DB.leads;
+    const cards = [
+      { label: 'Na Recepção Agora', val: L.filter(x => x.Status_Geral === 'NA_RECEPCAO').length, icon: 'fa-bell' },
+      { label: 'Em Atendimento', val: L.filter(x => x.Status_Geral === 'EM_ATENDIMENTO').length, icon: 'fa-comments' },
+      { label: 'Matrículas Pagas', val: L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-sack-dollar' },
+      { label: 'No Gratuito', val: L.filter(x => ['AGUARDANDO_PEDAGOGICO', 'EM_CURSO'].includes(x.Status_Geral)).length, icon: 'fa-book-open' },
+      { label: 'Em Recaptura', val: L.filter(x => x.Status_Geral === 'RECAPTURA').length, icon: 'fa-rotate-left' },
+      { label: 'Certificados Pendentes', val: L.filter(x => x.Status_Geral === 'APROVADO_CERTIFICADO').length, icon: 'fa-award' }
+    ];
+    document.getElementById('kpiRow').innerHTML = cards.map(c => `
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card-educ kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small text-muted fw-medium">${c.label}</span>
+            <i class="fa-solid ${c.icon} text-warning"></i>
+          </div>
+          <div class="kpi-value">${c.val}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderTab() {
+    CHARTS.forEach(c => c.destroy()); CHARTS = [];
+    const box = document.getElementById('tabContent');
+
+    if (ACTIVE_TAB === 'fila') {
+      // Ordena colocando quem está NA_RECEPCAO no topo
+      const ordered = [...DB.leads].sort((a, b) => (b.Status_Geral === 'NA_RECEPCAO') - (a.Status_Geral === 'NA_RECEPCAO'));
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0">Distribuição de Atendimentos</h5>
+            <input id="buscaGer" class="form-control form-control-sm" style="max-width:260px;" placeholder="Filtrar nome ou código..." onkeyup="filterRows()">
+          </div>
+          <div class="table-responsive"><table class="table table-hover" id="tblGer">
+            <thead><tr><th>Código</th><th>Visitante / Tele</th><th>Check-in</th><th>Status</th><th>Consultor / Desfecho</th><th>Direcionar</th></tr></thead>
+            <tbody>${ordered.map(l => {
+              const canAssign = ['NA_RECEPCAO', 'EM_ATENDIMENTO', 'RECAPTURA'].includes(l.Status_Geral);
+              const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
+              return `<tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp} • Tele: ${l.Atendente_Tele || '-'}</div></td>
+                <td class="small">${l.Data_Hora_Checkin || '-'}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td class="small"><strong>${l.Consultor_Responsavel || 'Sem consultor'}</strong><br>${l.Desfecho ? l.Desfecho + (l.Valor_Acertado ? ' (R$ ' + l.Valor_Acertado + ')' : '') : ''}</td>
+                <td>${canAssign ? `<select class="form-select form-select-sm" style="min-width:150px;" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Selecionar...</option>${opts}</select>` : '<span class="text-muted small">-</span>'}</td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lead na fila.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'recaptura') {
+      const rec = DB.leads.filter(l => l.Status_Geral === 'RECAPTURA');
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <h5 class="fw-bold mb-3">Fila de Recaptura (${rec.length})</h5>
+          <div class="table-responsive"><table class="table table-hover">
+            <thead><tr><th>Código</th><th>Lead</th><th>Consultor</th><th>Objeção</th><th>Data Retorno</th><th>Redistribuir</th></tr></thead>
+            <tbody>${rec.map(l => {
+              const opts = DB.consultores.map(c => `<option ${l.Consultor_Responsavel === c ? 'selected' : ''}>${c}</option>`).join('');
+              return `<tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
+                <td class="small">${l.Consultor_Responsavel || '-'}</td>
+                <td class="small">${l.Motivo_Objecao || '-'}</td>
+                <td class="small fw-semibold text-danger">${l.Data_Recaptura || '-'}</td>
+                <td><select class="form-select form-select-sm" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Reatribuir...</option>${opts}</select></td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lead em recaptura.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'certificados') {
+      const certs = DB.leads.filter(l => ['APROVADO_CERTIFICADO', 'CONCLUIDO'].includes(l.Status_Geral));
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <h5 class="fw-bold mb-3">Alunos Aprovados — Emissão de Certificado (${certs.length})</h5>
+          <div class="table-responsive"><table class="table table-hover">
+            <thead><tr><th>Código</th><th>Aluno</th><th>Consultor Original</th><th>Nota</th><th>Status</th><th>Ação</th></tr></thead>
+            <tbody>${certs.map(l => `
+              <tr>
+                <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
+                <td><div class="fw-semibold">${l.Nome}</div><div class="small text-muted">${l.WhatsApp}</div></td>
+                <td class="small">${l.Consultor_Responsavel || '-'}</td>
+                <td class="fw-bold text-success">${l.Nota_Final}</td>
+                <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
+                <td><button class="btn btn-success btn-sm" onclick="emitirCert('${l.Codigo_Voucher}')"><i class="fa-solid fa-award me-1"></i>Gerar Certificado</button></td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum certificado pronto ainda.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'graficos') {
+      box.innerHTML = `
+        <div class="row g-3">
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Funil Comercial</h6><canvas id="cFunil" height="210"></canvas></div></div>
+          <div class="col-lg-6"><div class="card-educ p-3"><h6 class="fw-bold mb-3">Conversão por Consultor</h6><canvas id="cCons" height="210"></canvas></div></div>
+        </div>`;
+      const L = DB.leads;
+      CHARTS.push(new Chart(document.getElementById('cFunil'), {
+        type: 'bar',
+        data: {
+          labels: ['Cadastrados', 'Agendados', 'Compareceram', 'Gratuito', 'Pagos'],
+          datasets: [{
+            data: [
+              L.length,
+              L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
+              L.filter(x => x.Data_Hora_Checkin).length,
+              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length
+            ],
+            backgroundColor: ['#6c757d', '#ff6b00', '#0d6efd', '#17a2b8', '#d4af37']
+          }]
+        },
+        options: { plugins: { legend: { display: false } } }
+      }));
+
+      const consLabels = DB.consultores.length ? DB.consultores : ['Sem consultores'];
+      const consAtend = consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c).length);
+      const consPagos = consLabels.map(c => L.filter(x => x.Consultor_Responsavel === c && ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length);
+      CHARTS.push(new Chart(document.getElementById('cCons'), {
+        type: 'bar',
+        data: {
+          labels: consLabels,
+          datasets: [
+            { label: 'Atendidos', data: consAtend, backgroundColor: '#0d6efd' },
+            { label: 'Pagos', data: consPagos, backgroundColor: '#d4af37' }
+          ]
+        }
+      }));
+    }
+    initTooltips();
+  }
+
+  function filterRows() {
+    const t = buscaGer.value.toLowerCase();
+    document.querySelectorAll('#tblGer tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
+  }
+
+  async function assign(codigo, consultor) {
+    if (!consultor) return;
+    const r = await api({ action: 'assignConsultor', usuario: USER.nome, perfil: USER.perfil, codigo, consultor });
+    if (r.ok) { toast(`Lead ${codigo} direcionado para ${consultor}!`, 'success'); loadData(); }
+    else toast(r.error, 'error');
+  }
+
+  async function emitirCert(codigo) {
+    const r = await api({ action: 'issueCertificate', usuario: USER.nome, perfil: USER.perfil, codigo });
+    if (r.ok) {
+      toast('Certificado registrado!', 'success');
+      await loadData();
+      printCertificado(DB.leads.find(x => x.Codigo_Voucher === codigo));
+    } else toast(r.error, 'error');
+  }
+</script>
+</body>
+</html>
