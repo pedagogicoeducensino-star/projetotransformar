@@ -22,6 +22,7 @@
 
   <ul class="nav nav-pills mb-3 gap-2" id="gerTabs">
     <li class="nav-item"><button class="nav-link active" onclick="switchTab('fila', this)"><i class="fa-solid fa-people-arrows me-1"></i>Recepção &amp; Distribuição</button></li>
+    <li class="nav-item"><button class="nav-link" onclick="switchTab('indicacoes', this)"><i class="fa-solid fa-fire me-1"></i>Indicações <span id="badgeGerInd" class="badge bg-dark ms-1">0</span></button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('recaptura', this)"><i class="fa-solid fa-rotate-left me-1"></i>Recaptura</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('certificados', this)"><i class="fa-solid fa-award me-1"></i>Certificados</button></li>
     <li class="nav-item"><button class="nav-link" onclick="switchTab('graficos', this)"><i class="fa-solid fa-chart-line me-1"></i>Relatórios e Desempenhos</button></li>
@@ -35,7 +36,7 @@
 <script src="js/core.js"></script>
 <script>
   const USER = requireAuth(['Gerencia']);
-  let DB = { leads: [], consultores: [], teleUsers: [], metas: [], config: {} };
+  let DB = { leads: [], indicacoes: [], consultores: [], teleUsers: [], metas: [], config: {} };
   let ACTIVE_TAB = 'fila';
   let CHARTS = [];
 
@@ -102,6 +103,10 @@
 
   function renderKPIs() {
     const L = DB.leads || [];
+    const novasInd = (DB.indicacoes || []).filter(i => i.Status_Prospeccao === 'NOVA').length;
+    const badgeInd = document.getElementById('badgeGerInd');
+    if (badgeInd) badgeInd.textContent = novasInd;
+
     const cards = [
       { label: 'Na Recepção Agora', val: L.filter(x => x.Status_Geral === 'NA_RECEPCAO').length, icon: 'fa-bell' },
       { label: 'Em Atendimento', val: L.filter(x => x.Status_Geral === 'EM_ATENDIMENTO').length, icon: 'fa-comments' },
@@ -165,6 +170,45 @@
                 <td>${canAssign ? `<select class="form-select form-select-sm" style="min-width:145px;" onchange="assign('${l.Codigo_Voucher}', this.value)"><option value="">Selecionar...</option>${opts}</select>` : `<span class="small text-muted">${l.Consultor_Responsavel || '-'}</span>`}</td>
               </tr>`;
             }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma visita agendada ainda.</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+    else if (ACTIVE_TAB === 'indicacoes') {
+      const pendentes = (DB.indicacoes || []).filter(i => i.Status_Prospeccao === 'NOVA');
+      const teleAtivos = (DB.teleUsers || []).map(u => u.nome);
+      const filtroOpts = teleAtivos.map(t => `<option value="${t}">${t}</option>`).join('');
+
+      box.innerHTML = `
+        <div class="card-educ p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+              <h5 class="fw-bold mb-0"><i class="fa-solid fa-fire text-warning me-2"></i>Indicações Pendentes — Redistribuição (${pendentes.length})</h5>
+              <span class="small text-muted">Por padrão, cada indicação vai para o Telemarketing que trouxe o visitante. Use o seletor para redistribuir quando necessário.</span>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <select id="filtroIndTele" class="form-select form-select-sm" style="width:auto;" onchange="filterIndRows()">
+                <option value="">Todos os Telemarketings</option>
+                <option value="FILA_GERAL">Somente Fila Geral</option>
+                ${filtroOpts}
+              </select>
+              <input id="buscaIndGer" class="form-control form-control-sm" style="width:210px;" placeholder="Buscar indicado..." onkeyup="filterIndRows()">
+            </div>
+          </div>
+          <div class="table-responsive"><table class="table table-hover" id="tblIndGer">
+            <thead><tr><th>Data</th><th>Indicado / WhatsApp</th><th>Quem Indicou</th><th>Tele Atual</th><th>Redistribuir Para</th></tr></thead>
+            <tbody>${pendentes.map(i => {
+              const dono = i.Atendente_Responsavel || '';
+              const opts = `<option value="FILA_GERAL" ${!dono ? 'selected' : ''}>Fila Geral (Todos)</option>` +
+                teleAtivos.map(t => `<option value="${t}" ${dono === t ? 'selected' : ''}>${t}</option>`).join('');
+              return `<tr data-dono="${dono || 'FILA_GERAL'}">
+                <td class="small text-muted">${i.Data || '-'}</td>
+                <td><div class="fw-semibold">${i.Nome_Indicado}</div><div class="small text-muted">(${i.DDD || '79'}) ${i.WhatsApp}</div></td>
+                <td class="small">${i.Nome_Indicador} <span class="badge bg-light text-dark border">${i.Codigo_Indicador}</span></td>
+                <td>${dono ? `<span class="badge bg-light text-dark border"><i class="fa-solid fa-headset text-warning me-1"></i>${dono}</span>` : `<span class="badge bg-secondary">Fila Geral</span>`}</td>
+                <td><select class="form-select form-select-sm" style="min-width:170px;" onchange="redistribuirInd('${i.ID}', this.value)">${opts}</select></td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma indicação pendente de contato.</td></tr>'}
             </tbody>
           </table></div>
         </div>`;
@@ -403,6 +447,25 @@
       updateMetaOptions();
     }
     initTooltips();
+  }
+
+  function filterIndRows() {
+    const t = (document.getElementById('buscaIndGer')?.value || '').toLowerCase();
+    const dono = document.getElementById('filtroIndTele')?.value || '';
+    document.querySelectorAll('#tblIndGer tbody tr').forEach(tr => {
+      if (!tr.dataset.dono) return;
+      const okTxt = tr.textContent.toLowerCase().includes(t);
+      const okDono = !dono || tr.dataset.dono === dono;
+      tr.style.display = (okTxt && okDono) ? '' : 'none';
+    });
+  }
+
+  async function redistribuirInd(idIndicacao, novoResponsavel) {
+    const r = await api({ action: 'redistribuirIndicacao', perfil: USER.perfil, usuario: USER.nome, idIndicacao, novoResponsavel });
+    if (r.ok) {
+      toast(novoResponsavel === 'FILA_GERAL' ? 'Indicação enviada para a Fila Geral.' : `Indicação transferida para ${novoResponsavel}!`, 'success');
+      loadData();
+    } else toast(r.error, 'error');
   }
 
   function filterHistMetas() {
