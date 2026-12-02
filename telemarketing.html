@@ -316,7 +316,7 @@
       `\u{1F4CD} *NOSSO ENDEREÇO:*\n` +
       `Rua João Pessoa, nº 113 - Calçadão da João Pessoa, Edifício Paulo Augusto Vasconcelos.\n\n` +
       `Como ponto de referência, estamos em frente às Pernambucanas, acima da Casa do Celular, no 1º andar - Educ Centro de Ensino.\n\n` +
-      `\u{1F511} *SEU CÓDIGO DE ACESSO:*\n*${codigo}*\n\n` +
+      `\u{1F511} *SEU CÓDIGO DE ACESSO:* *${codigo}*\n\n` +
       `\u26A0\uFE0F Apresente seu código de acesso no momento da visita para identificarmos sua contemplação.\n\n` +
       `\u2728 Aproveite essa oportunidade de investir no seu futuro profissional!\n\n` +
       `*Instituto Transformar + Educ Centro de Ensino*\n` +
@@ -363,6 +363,8 @@
 
     if (ACTIVE_TAB === 'agendados') {
       const lista = (DB.leads || []).filter(l => l.Status_Contato_Tele === 'Agendado');
+      const statusSemReagendar = ['AGUARDANDO_PEDAGOGICO', 'EM_CURSO', 'APROVADO_CERTIFICADO', 'CONCLUIDO', 'MATRICULADO_PAGO', 'REPROVADO'];
+
       box.innerHTML = `
         <div class="card-educ p-3">
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -375,6 +377,7 @@
               const waLink = buildWhatsAppAgendado(l);
               const hora = fmtTimeBR(l.Hora_Agendada);
               const reagBadge = Number(l.Qtd_Reagendamentos || 0) > 0 ? `<span class="badge bg-info text-dark ms-1">Reag. ${l.Qtd_Reagendamentos}x</span>` : '';
+              const podeReagendar = !statusSemReagendar.includes(l.Status_Geral);
               return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td>
@@ -384,8 +387,8 @@
                 <td class="small fw-semibold">${fmtDateBR(l.Data_Agendada)}${hora ? ' às ' + hora : ''} ${reagBadge}</td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td class="text-nowrap">
-                  <button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Reagendar Visita" onclick="openReagendar('${l.Codigo_Voucher}')"><i class="fa-solid fa-calendar-days"></i></button>
-                  <button class="btn btn-sm btn-outline-dark btn-icon me-1" title="Imprimir Termo de Contemplação" onclick="printContemp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>
+                  ${podeReagendar ? `<button class="btn btn-sm btn-outline-warning btn-icon me-1" title="Reagendar Visita" onclick="openReagendar('${l.Codigo_Voucher}')"><i class="fa-solid fa-calendar-days"></i></button>` : ''}
+                  <button class="btn btn-sm btn-outline-dark btn-icon me-1" title="Gerar Termo de Contemplação (PDF Oficial)" onclick="printContemp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-pdf"></i></button>
                   <a href="${waLink}" target="_blank" class="btn btn-sm btn-outline-success btn-icon" title="Enviar WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
                 </td>
               </tr>`;
@@ -509,7 +512,7 @@
             data: [
               L.filter(x => x.Status_Contato_Tele === 'Agendado').length,
               L.filter(x => x.Data_Hora_Checkin).length,
-              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length,
+              L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO', 'FARDAMENTO_E_GRATUITO'].includes(x.Desfecho)).length,
               L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length
             ],
             backgroundColor: ['#ff6b00', '#0d6efd', '#17a2b8', '#d4af37']
@@ -525,7 +528,7 @@
     const t = (document.getElementById(inputId)?.value || '').toLowerCase();
     document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(t) ? '' : 'none');
   }
-  function printContemp(code) { printTermoContemplacao(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
+  function printContemp(code) { abrirTermoDrivePDF('contemplacao', code); }
 
   document.getElementById('formNovoLead').addEventListener('submit', async (e) => {
     e.preventDefault();
