@@ -24,7 +24,7 @@
       width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
     }
     .desf-card {
-      border: 2px solid #e5dfd0; border-radius: 10px; padding: 10px 12px;
+      border: 2px solid #e5dfd0; border-radius: 10px; padding: 10px 8px;
       cursor: pointer; transition: all 0.15s; background: #fff; text-align: center; height: 100%;
     }
     .desf-card:hover { border-color: var(--educ-orange); }
@@ -127,28 +127,35 @@
         <div class="border-top pt-3 mb-4">
           <h6 class="fw-bold text-uppercase small text-muted mb-2">2. Desfecho do Atendimento *</h6>
           <div class="row g-2 mb-3" id="desfCards">
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
               <div class="desf-card" data-val="APENAS_GRATUITO" onclick="selectDesfecho('APENAS_GRATUITO')">
                 <i class="fa-solid fa-graduation-cap text-info"></i>
                 <div class="small fw-bold">Apenas Gratuito</div>
                 <div class="text-muted" style="font-size:0.72rem;">Terças (4 encontros)</div>
               </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
+              <div class="desf-card" data-val="FARDAMENTO_E_GRATUITO" onclick="selectDesfecho('FARDAMENTO_E_GRATUITO')">
+                <i class="fa-solid fa-shirt text-primary"></i>
+                <div class="small fw-bold">Fardamento + Grat.</div>
+                <div class="text-muted" style="font-size:0.72rem;">Comprou farda + curso</div>
+              </div>
+            </div>
+            <div class="col-6 col-md">
               <div class="desf-card" data-val="MATRICULADO_PAGO" onclick="selectDesfecho('MATRICULADO_PAGO')">
                 <i class="fa-solid fa-sack-dollar text-warning"></i>
                 <div class="small fw-bold">Matrícula Paga</div>
                 <div class="text-muted" style="font-size:0.72rem;">Gera Ocorrência CGD</div>
               </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
               <div class="desf-card" data-val="PAGO_E_GRATUITO" onclick="selectDesfecho('PAGO_E_GRATUITO')">
                 <i class="fa-solid fa-star text-success"></i>
                 <div class="small fw-bold">Combo (Pago + Grat.)</div>
                 <div class="text-muted" style="font-size:0.72rem;">Gera Ocorrência CGD</div>
               </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md">
               <div class="desf-card" data-val="RECAPTURA" onclick="selectDesfecho('RECAPTURA')">
                 <i class="fa-solid fa-rotate-left text-danger"></i>
                 <div class="small fw-bold">Não Fechou</div>
@@ -157,6 +164,7 @@
             </div>
           </div>
 
+          <!-- Campos Matrícula Paga -->
           <div class="row g-2 bg-light p-3 rounded border mb-2 d-none" id="boxPago">
             <div class="col-md-5">
               <label class="form-label small fw-semibold">Curso Contratado *</label>
@@ -172,6 +180,19 @@
             </div>
           </div>
 
+          <!-- Campos Fardamento + Curso Gratuito -->
+          <div class="row g-2 bg-light p-3 rounded border mb-2 d-none" id="boxFardamento">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Valor do Fardamento (R$) *</label>
+              <input id="atValorFarda" class="form-control form-control-sm" placeholder="Ex: 50,00">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label small fw-semibold mb-1">Forma de Pagamento *</label>
+              <div id="chipsFormaPag" class="chip-group"></div>
+            </div>
+          </div>
+
+          <!-- Campos Curso Gratuito -->
           <div class="bg-light p-3 rounded border mb-2" id="boxGratuito">
             <div class="row g-3 align-items-end">
               <div class="col-md-4">
@@ -189,6 +210,7 @@
             </div>
           </div>
 
+          <!-- Campos Recaptura -->
           <div class="bg-light p-3 rounded border d-none" id="boxRecap">
             <div class="mb-2">
               <label class="form-label small fw-semibold mb-1">Motivo da Objeção</label>
@@ -252,6 +274,7 @@
     possuiExp: 'NÃO',
     desfecho: 'APENAS_GRATUITO',
     tipoMatricula: 'Mensalista',
+    formaPagamento: 'Pix',
     horarioGratuito: '11:00 às 12:00',
     motivoObjecao: 'Vai pensar / Falar com família'
   };
@@ -262,6 +285,7 @@
     programas: ['Nenhum', 'Bolsa Família', 'PROUNI', 'Pé de Meia', 'BPC', 'Minha Casa Minha Vida', 'Garantia-Safra', 'FIES'],
     simNao: ['NÃO', 'SIM'],
     tipoMat: ['Mensalista', 'Acelerado'],
+    formasPag: ['Pix', 'Dinheiro', 'Cartão de Débito', 'Cartão de Crédito'],
     horariosGrat: ['11:00 às 12:00', '12:00 às 13:00'],
     objecao: ['Vai pensar / Falar com família', 'Sem tempo no momento', 'Questão financeira', 'Não tinha o curso desejado', 'Outro']
   };
@@ -381,6 +405,7 @@
   function setHoraGrat(v) { FORM.horarioGratuito = v; renderChips('chipsHoraGrat', OPTS.horariosGrat, v, 'setHoraGrat'); }
   function setObj(v) { FORM.motivoObjecao = v; renderChips('chipsObjecao', OPTS.objecao, v, 'setObj'); }
   function setTipoMat(v) { FORM.tipoMatricula = v; renderChips('chipsTipoMat', OPTS.tipoMat, v, 'setTipoMat'); }
+  function setFormaPag(v) { FORM.formaPagamento = v; renderChips('chipsFormaPag', OPTS.formasPag, v, 'setFormaPag'); }
 
   function setEstuda(v) {
     FORM.estudaAtualmente = v;
@@ -407,27 +432,40 @@
     FORM.desfecho = v;
     document.querySelectorAll('#desfCards .desf-card').forEach(el => el.classList.toggle('active', el.dataset.val === v));
     const isPago = (v === 'MATRICULADO_PAGO' || v === 'PAGO_E_GRATUITO');
+    const isFarda = (v === 'FARDAMENTO_E_GRATUITO');
+    const isGrat = (v === 'APENAS_GRATUITO' || v === 'PAGO_E_GRATUITO' || v === 'FARDAMENTO_E_GRATUITO');
     boxPago.classList.toggle('d-none', !isPago);
     atCursoPago.required = isPago;
-    boxGratuito.classList.toggle('d-none', !(v === 'APENAS_GRATUITO' || v === 'PAGO_E_GRATUITO'));
+    boxFardamento.classList.toggle('d-none', !isFarda);
+    atValorFarda.required = isFarda;
+    boxGratuito.classList.toggle('d-none', !isGrat);
     boxRecap.classList.toggle('d-none', v !== 'RECAPTURA');
   }
 
   function buildOcorrenciaCGD(l) {
-    const tipoDesc = l.Desfecho === 'PAGO_E_GRATUITO' ? 'Combo (Matrícula Paga + Curso Gratuito)' : 'Matrícula Paga Direta';
+    const tipoDesc = l.Desfecho === 'PAGO_E_GRATUITO'
+      ? 'Combo (Matrícula Paga + Curso Gratuito)'
+      : l.Desfecho === 'FARDAMENTO_E_GRATUITO'
+        ? 'Fardamento + Curso Gratuito (Não é aluno pago)'
+        : 'Matrícula Paga Direta';
     let txt = `OCORRÊNCIA — PROJETO TRANSFORMAR (EDUC CENTRO DE ENSINO)\n`;
     txt += `Data: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}\n`;
     txt += `Código de Acesso: ${l.Codigo_Voucher}\n`;
-    txt += `Aluno(a): ${l.Nome}\n`;
+    txt += `Participante: ${l.Nome}\n`;
     if (l.Nome_Responsavel) txt += `Responsável: ${l.Nome_Responsavel}\n`;
     if (l.Nome_Escola) txt += `Escola Atual: ${l.Nome_Escola}\n`;
     txt += `WhatsApp: ${l.WhatsApp}\n`;
     txt += `Consultor: ${l.Consultor_Responsavel || USER.nome} | Telemarketing: ${l.Atendente_Tele || '-'}\n`;
     txt += `Desfecho: ${tipoDesc}\n`;
-    txt += `Curso Contratado: ${l.Curso_Contratado || '-'}\n`;
-    txt += `Modalidade: ${l.Tipo_Matricula || 'Mensalista'}\n`;
-    txt += `Valor Acertado: R$ ${l.Valor_Acertado || '-'}\n`;
-    if (l.Desfecho === 'PAGO_E_GRATUITO') {
+    if (l.Desfecho === 'FARDAMENTO_E_GRATUITO') {
+      txt += `Valor do Fardamento: R$ ${l.Valor_Acertado || '-'}\n`;
+      txt += `Forma de Pagamento: ${l.Forma_Pagamento || '-'}\n`;
+    } else {
+      txt += `Curso Contratado: ${l.Curso_Contratado || '-'}\n`;
+      txt += `Modalidade: ${l.Tipo_Matricula || 'Mensalista'}\n`;
+      txt += `Valor Acertado: R$ ${l.Valor_Acertado || '-'}\n`;
+    }
+    if (['PAGO_E_GRATUITO', 'FARDAMENTO_E_GRATUITO'].includes(l.Desfecho)) {
       txt += `Curso Gratuito Incluso: ${l.Curso_Gratuito || '-'} | Início: ${fmtDateBR(l.Data_Inicio_Gratuito)} | Terça-feira (${l.Horario_Gratuito || ''})\n`;
     }
     return txt;
@@ -451,7 +489,7 @@
     const cards = [
       { label: 'Em Atendimento', val: L.filter(x => x.Status_Geral === 'EM_ATENDIMENTO').length, icon: 'fa-user-clock' },
       { label: 'Matrículas Pagas', val: L.filter(x => ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-sack-dollar' },
-      { label: 'No Gratuito', val: L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-book-open' },
+      { label: 'No Gratuito', val: L.filter(x => ['APENAS_GRATUITO', 'PAGO_E_GRATUITO', 'FARDAMENTO_E_GRATUITO'].includes(x.Desfecho)).length, icon: 'fa-book-open' },
       { label: 'Em Recaptura', val: L.filter(x => x.Status_Geral === 'RECAPTURA').length, icon: 'fa-rotate-left' },
       { label: 'Certificados Prontos', val: L.filter(x => x.Status_Geral === 'APROVADO_CERTIFICADO').length, icon: 'fa-award' }
     ];
@@ -481,7 +519,7 @@
           <div class="table-responsive"><table class="table table-hover">
             <thead><tr><th>Código</th><th>Visitante (Clique p/ Atender)</th><th>Interesses / Escola</th><th>Desfecho / Detalhes</th><th>Status</th><th>Ações</th></tr></thead>
             <tbody>${(DB.leads || []).map(l => {
-              const temPago = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(l.Desfecho);
+              const temOcorrencia = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO', 'FARDAMENTO_E_GRATUITO'].includes(l.Desfecho);
               return `<tr>
                 <td><span class="badge bg-dark">${l.Codigo_Voucher}</span></td>
                 <td>
@@ -490,15 +528,16 @@
                 </td>
                 <td class="small">${l.Area_Interesse || '<span class="text-muted">Pendente</span>'}${l.Nome_Escola ? `<br><span class="text-muted">Escola: ${l.Nome_Escola}</span>` : ''}</td>
                 <td class="small">
-                  ${l.Desfecho ? `<strong>${l.Desfecho}</strong>` : '<span class="text-muted">Aguardando</span>'}
+                  ${l.Desfecho ? `<strong>${l.Desfecho.replace(/_/g,' ')}</strong>` : '<span class="text-muted">Aguardando</span>'}
+                  ${l.Desfecho === 'FARDAMENTO_E_GRATUITO' ? `<br>Fardamento: R$ ${l.Valor_Acertado || '-'} (${l.Forma_Pagamento || '-'})` : ''}
                   ${l.Curso_Contratado ? `<br>${l.Curso_Contratado} (${l.Tipo_Matricula || 'Mensalista'}) • R$ ${l.Valor_Acertado || '-'}` : ''}
                   ${l.Data_Inicio_Gratuito ? `<br>Gratuito: Ter ${l.Horario_Gratuito || ''} (${fmtDateBR(l.Data_Inicio_Gratuito)})` : ''}
                 </td>
                 <td><span class="status-pill st-${l.Status_Geral}">${String(l.Status_Geral).replace(/_/g,' ')}</span></td>
                 <td class="text-nowrap">
                   <button class="btn btn-sm btn-educ btn-icon me-1" title="Abrir Ficha e Atender" onclick="openAtend('${l.Codigo_Voucher}')"><i class="fa-solid fa-clipboard-check"></i></button>
-                  ${temPago ? `<button class="btn btn-sm btn-dark btn-icon me-1" title="Copiar Ocorrência CGD" onclick="openCGDModal('${l.Codigo_Voucher}')"><i class="fa-solid fa-copy"></i></button>` : ''}
-                  ${l.Data_Inicio_Gratuito ? `<button class="btn btn-sm btn-outline-warning btn-icon" title="Imprimir Termo de Compromisso" onclick="printComp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-signature"></i></button>` : ''}
+                  ${temOcorrencia ? `<button class="btn btn-sm btn-dark btn-icon me-1" title="Copiar Ocorrência CGD" onclick="openCGDModal('${l.Codigo_Voucher}')"><i class="fa-solid fa-copy"></i></button>` : ''}
+                  ${l.Data_Inicio_Gratuito ? `<button class="btn btn-sm btn-outline-warning btn-icon" title="Gerar Termo de Compromisso (PDF Oficial)" onclick="printComp('${l.Codigo_Voucher}')"><i class="fa-solid fa-file-signature"></i></button>` : ''}
                 </td>
               </tr>`;
             }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum atendimento direcionado ainda.</td></tr>'}
@@ -598,8 +637,10 @@
     setExp(l.Possui_Exp || 'NÃO');
 
     atCursoPago.value = l.Curso_Contratado || '';
-    atValor.value = l.Valor_Acertado || '';
+    atValor.value = l.Desfecho !== 'FARDAMENTO_E_GRATUITO' ? (l.Valor_Acertado || '') : '';
+    atValorFarda.value = l.Desfecho === 'FARDAMENTO_E_GRATUITO' ? (l.Valor_Acertado || '') : '';
     setTipoMat(l.Tipo_Matricula || 'Mensalista');
+    setFormaPag(l.Forma_Pagamento || 'Pix');
 
     atCursoGrat.value = l.Curso_Gratuito || DB.config.CURSO_GRATUITO_PADRAO || 'Excel 2019';
     setHoraGrat(OPTS.horariosGrat.includes(l.Horario_Gratuito) ? l.Horario_Gratuito : '11:00 às 12:00');
@@ -616,7 +657,11 @@
 
   document.getElementById('formAtend').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (['APENAS_GRATUITO', 'PAGO_E_GRATUITO'].includes(FORM.desfecho) && isPastDate(atDataInicio.value)) {
+    const isPago = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(FORM.desfecho);
+    const isFarda = (FORM.desfecho === 'FARDAMENTO_E_GRATUITO');
+    const isGrat = ['APENAS_GRATUITO', 'PAGO_E_GRATUITO', 'FARDAMENTO_E_GRATUITO'].includes(FORM.desfecho);
+
+    if (isGrat && isPastDate(atDataInicio.value)) {
       return toast('A data de início do curso gratuito não pode ser no passado.', 'error');
     }
     if (FORM.desfecho === 'RECAPTURA' && isPastDate(atDataRecap.value)) {
@@ -635,7 +680,6 @@
     const areasStr = FORM.areas.map((a, i) => `${i + 1}º ${a}`).join(', ');
     const progsStr = FORM.programas.join(', ');
     const code = atCodigo.value;
-    const isPago = ['MATRICULADO_PAGO', 'PAGO_E_GRATUITO'].includes(FORM.desfecho);
 
     const btn = document.getElementById('btnSaveAtend');
     btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Salvando...';
@@ -652,11 +696,14 @@
       indicacoes,
       desfecho: FORM.desfecho,
       cursoContratado: isPago ? atCursoPago.value : '',
-      valorAcertado: isPago ? atValor.value : '',
+      valorAcertado: isPago ? atValor.value : (isFarda ? atValorFarda.value : ''),
+      formaPagamento: isFarda ? FORM.formaPagamento : '',
       tipoMatricula: isPago ? FORM.tipoMatricula : '',
       motivoObjecao: FORM.motivoObjecao, dataRecaptura: atDataRecap.value,
-      cursoGratuito: atCursoGrat.value, diaGratuito: 'Terça-feira',
-      horarioGratuito: FORM.horarioGratuito, dataInicioGratuito: atDataInicio.value
+      cursoGratuito: isGrat ? atCursoGrat.value : '',
+      diaGratuito: isGrat ? 'Terça-feira' : '',
+      horarioGratuito: isGrat ? FORM.horarioGratuito : '',
+      dataInicioGratuito: isGrat ? atDataInicio.value : ''
     });
 
     btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Salvar Atendimento';
@@ -664,11 +711,11 @@
       bootstrap.Modal.getInstance(document.getElementById('modalAtend')).hide();
       toast('Atendimento salvo com sucesso!', 'success');
       await loadData();
-      if (isPago) openCGDModal(code);
+      if (isPago || isFarda) openCGDModal(code);
     } else toast(r.error, 'error');
   });
 
-  function printComp(code) { printTermoCompromisso(DB.leads.find(x => x.Codigo_Voucher === code), DB.config); }
+  function printComp(code) { abrirTermoDrivePDF('compromisso', code); }
 
   async function emitirCert(codigo) {
     const r = await api({ action: 'issueCertificate', usuario: USER.nome, perfil: USER.perfil, codigo });
