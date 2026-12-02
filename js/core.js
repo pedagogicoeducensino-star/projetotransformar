@@ -59,7 +59,6 @@ function showLoading(containerId, msg = 'Carregando dados...') {
   }
 }
 
-// Formata apenas a DATA (remove 21:00 ou 00:00:00Z se houver)
 function fmtDateBR(val) {
   if (!val) return '-';
   const s = String(val).trim();
@@ -70,7 +69,6 @@ function fmtDateBR(val) {
   return s;
 }
 
-// Formata apenas a HORA (limpa '30/12/1899 11:37' -> '11:37')
 function fmtTimeBR(val) {
   if (!val) return '';
   const s = String(val).trim();
@@ -194,7 +192,7 @@ function printTermoCompromisso(l, cfg) {
     <p><strong>Local:</strong> ${cfg.ENDERECO_PADRAO}</p>
     <p><strong>Curso Ofertado:</strong> ${l.Curso_Gratuito || '-'} &nbsp;|&nbsp; <strong>Início:</strong> ${fmtDateBR(l.Data_Inicio_Gratuito)} &nbsp;|&nbsp; <strong>Dia/Horário:</strong> ${l.Dia_Gratuito || ''} (${l.Horario_Gratuito || ''})</p>
     <hr>
-    <p style="font-size:0.9rem;">Eu, candidato(a) acima descrito(a), comprometo-me a cumprir as normas do Programa: manter 100% de frequência nos 4 encontros presenciais (com continuidade mediante justificativa comprovada), não repassar a vaga a terceiros, participar das atividades propostas e atingir o aproveitamento mínimo de <strong>${cfg.NOTA_MINIMA || '7.0'}</strong> na avaliação final para emissão do certificado.</p>
+    <p style="font-size:0.9rem;">Eu, candidato(a) acima descrito(a), comprometo-me a cumprir as normas do Programa: manter 100% de frequência nos 4 encontros presenciais (com continuidade mediante justificativa comprovada), não repassar a vaga a terceiros, participar das atividades propostas e atingir o aproveitamento mínimo de <strong>${cfg.NOTA_MINIMA || '6.0'}</strong> na avaliação final para emissão do certificado.</p>
     <p style="text-align:right;margin-top:30px;">Aracaju – SE, ${hoje}.</p>
     <div class="sigs"><div class="sig">CANDIDATO(A)</div><div class="sig">RESPONSÁVEL</div><div class="sig">ORIENTADORA / EDUC</div></div>
   `);
@@ -213,6 +211,27 @@ function printCertificado(l) {
     </div>
   `);
 }
+
+// ==================== PDF OFICIAL VIA MODELO GOOGLE DOCS ====================
+async function abrirTermoDrivePDF(tipo, codigo) {
+  toast('Gerando PDF oficial...', 'info');
+  try {
+    const r = await api({ action: 'generateTermoPDF', tipo, codigo });
+    if (!r.ok) return toast(r.error || 'Erro ao gerar PDF.', 'error');
+    const bytes = Uint8Array.from(atob(r.pdfBase64), c => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url; a.download = r.filename || 'Termo.pdf';
+      a.click();
+    }
+  } catch {
+    toast('Erro de conexão ao gerar o PDF.', 'error');
+  }
+}
+
 // ==================== MOTOR DE METAS & CONFETES ====================
 const METRICA_LABELS = {
   ATENDIMENTOS: 'Atendimentos Realizados',
