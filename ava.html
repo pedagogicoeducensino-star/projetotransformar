@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sala Virtual do Aluno (AVA) | Projeto Transformar — Educ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="css/style.css" rel="stylesheet">
+  <style>
+    .escondido { display: none !important; }
+    .navbar-ava {
+      background: linear-gradient(90deg, #ff6b00 0%, #ff9800 100%) !important;
+      border-bottom: 3px solid #d4af37 !important;
+      box-shadow: 0 3px 12px rgba(255, 107, 0, 0.22);
+    }
+    .navbar-ava .brand-pill {
+      background: #ffffff; color: #ff6b00; font-weight: 700;
+      padding: 4px 11px; border-radius: 8px; font-size: 0.78rem; letter-spacing: 0.5px;
+    }
+    .ava-hero {
+      background: linear-gradient(135deg, #ffffff 0%, #fff7e6 100%);
+      color: #262626; border-radius: 16px; border: 1px solid #f0dfc0;
+      border-left: 6px solid #ff6b00; box-shadow: 0 6px 18px rgba(255, 107, 0, 0.08);
+    }
+    .curso-thumb-hero {
+      width: 112px; height: 68px; object-fit: cover; border-radius: 10px;
+      border: 2px solid #f0dfc0; box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+    .video-thumb-mini {
+      width: 96px; height: 56px; object-fit: cover; border-radius: 8px;
+      border: 1px solid #e6d8bd; flex-shrink: 0;
+    }
+    .enc-card { border-radius: 12px; border: 1px solid var(--educ-border); background: #fff; padding: 12px; text-align: center; height: 100%; }
+    .enc-P { background: #eefaf2; border-color: #198754; color: #0f5132; }
+    .enc-F { background: #fdf2f2; border-color: #dc3545; color: #842029; }
+    .enc-J { background: #eef9fc; border-color: #0dcaf0; color: #055160; }
+    .enc-R { background: #f8f0fc; border-color: #9b59b6; color: #4a235a; }
+
+    .encontro-box {
+      border: 1px solid var(--educ-border); border-top: 4px solid var(--educ-orange);
+      border-radius: 14px; background: #fff; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .encontro-box.done { border-top-color: #198754; background: #f8fdf9; }
+    .encontro-box.locked { border-top-color: #adb5bd; background: #f8f9fa; opacity: 0.9; }
+
+    .step-row {
+      border: 1px solid #ece5d5; border-left: 4px solid var(--educ-orange);
+      border-radius: 10px; background: #fff; padding: 12px 14px;
+    }
+    .step-row.done { border-left-color: #198754; background: #f4fbf6; }
+    .step-row.locked { border-left-color: #adb5bd; background: #f8f9fa; }
+
+    .relogio-ava {
+      font-size: 1.25rem; font-weight: 700; color: #fff; background: #78350f;
+      padding: 8px 28px; border-radius: 50px; display: inline-block; letter-spacing: 1px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .estudo-caso-box {
+      background: #fffbeb; border-left: 4px solid var(--educ-gold); padding: 16px;
+      border-radius: 10px; margin-bottom: 18px; color: #5c3a00; white-space: pre-wrap;
+    }
+    .input-box-destaque {
+      background-color: #f8fafc; border: 2px solid #cbd5e1; font-weight: 700;
+      color: #78350f; border-radius: 8px;
+    }
+    .input-box-destaque:focus {
+      outline: none; border-color: var(--educ-orange);
+      box-shadow: 0 0 0 3px rgba(255,107,0,0.15); background: #fff;
+    }
+    .noselect { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
+    .texto-preservado { white-space: pre-wrap; }
+
+    /* PLAYER EDUC FECHADO */
+    .yt-player-shell {
+      background: #111; border-radius: 14px; overflow: hidden;
+      border: 2px solid #f0dfc0; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .yt-stage {
+      position: relative; width: 100%; padding-bottom: 56.25%; height: 0;
+      overflow: hidden; background: #000;
+    }
+    .yt-iframe-lock { position: absolute; inset: 0; pointer-events: none; }
+    .yt-iframe-lock iframe, .yt-iframe-lock #ytPlayerDiv { width: 100%; height: 100%; border: 0; pointer-events: none; }
+    .yt-shield { position: absolute; inset: 0; z-index: 4; cursor: pointer; }
+    .yt-pause-cover {
+      position: absolute; inset: 0; z-index: 5;
+      background-color: #161412;
+      background-size: cover; background-position: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; text-align: center; padding: 20px; cursor: pointer;
+    }
+    .yt-pause-cover::before {
+      content: ''; position: absolute; inset: 0;
+      background: rgba(15, 13, 11, 0.72); z-index: 0;
+    }
+    .yt-pause-cover > * { position: relative; z-index: 1; }
+    .yt-play-circle {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ff9800);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; color: #fff; box-shadow: 0 8px 20px rgba(255,107,0,0.45);
+      margin-bottom: 12px;
+    }
+    .yt-play-circle.done-circle {
+      background: linear-gradient(135deg, #198754, #20c997);
+      box-shadow: 0 8px 20px rgba(25,135,84,0.45);
+    }
+    .yt-controls-bar {
+      background: #fffdf5; border-top: 1px solid #eadcc2;
+      padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .yt-seek { flex: 1; min-width: 140px; accent-color: #ff6b00; cursor: pointer; }
+    .yt-player-shell:fullscreen { display: flex; flex-direction: column; justify-content: center; background: #000; border-radius: 0; border: none; }
+    .yt-player-shell:fullscreen .yt-stage { flex: 1; padding-bottom: 0; height: auto; }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- ==================== TELA 1: LOGIN DO ALUNO ==================== -->
+<div id="telaLogin" class="login-wrapper p-3">
+  <div class="card-educ p-4 p-md-5" style="max-width: 430px; width: 100%; border-top: 5px solid var(--educ-orange);">
+    <div class="text-center mb-4">
+      <div class="mb-2"><i class="fa-solid fa-graduation-cap" style="font-size: 46px; color: var(--educ-orange);"></i></div>
+      <span class="brand-badge mb-2 d-inline-block">PROJETO TRANSFORMAR</span>
+      <h3 class="fw-bold mb-1">Sala Virtual do Aluno (AVA)</h3>
+      <p class="text-muted small mb-0">Educ Centro de Ensino • Use o login e a senha liberados pela Coordenação</p>
+    </div>
+
+    <form id="formLoginAluno">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Login do Aluno *</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="fa-solid fa-user text-muted"></i></span>
+          <input type="text" id="avaLogin" class="form-control" placeholder="Ex: educ-1234" autocomplete="username" required>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label small fw-semibold">Senha de Acesso *</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="fa-solid fa-lock text-muted"></i></span>
+          <input type="password" id="avaSenha" class="form-control" placeholder="Digite sua senha..." autocomplete="current-password" required>
+        </div>
+      </div>
+      <button type="submit" id="btnLoginAva" class="btn btn-educ w-100 py-2">
+        <i class="fa-solid fa-rocket me-2"></i>Entrar na Sala Virtual
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== TELA 1B: PRIMEIRO ACESSO OBRIGATÓRIO (SEU WHATSAPP + 1 CONTATO) ==================== -->
+<div id="telaPrimeiroAcesso" class="login-wrapper p-3 escondido">
+  <div class="card-educ p-4 p-md-5" style="max-width: 580px; width: 100%; border-top: 5px solid var(--educ-orange);">
+    <div class="text-center mb-3">
+      <div class="mb-2"><i class="fa-brands fa-whatsapp" style="font-size: 44px; color: #198754;"></i></div>
+      <span class="brand-badge mb-2 d-inline-block">CONFIRMAÇÃO DE CONTATOS</span>
+      <h4 class="fw-bold mb-1">Confirme seu WhatsApp e +1 Contato</h4>
+      <p class="text-muted small mb-0">Para receber a confirmação para retirar seu certificado ao concluir o curso, confirme o <strong>seu WhatsApp</strong> e informe <strong>mais 1 contato obrigatório</strong> (familiar ou amigo).</p>
+    </div>
+
+    <form id="formPrimeiroAcesso">
+      <div class="p-3 rounded-3 border mb-3" style="background:#fffdf5;">
+        <label class="form-label small fw-bold text-dark mb-1"><i class="fa-solid fa-mobile-screen text-warning me-1"></i>1. Seu WhatsApp (confirme ou atualize) *</label>
+        <input type="text" id="paWhatsAluno" class="form-control form-control-sm" placeholder="(79) 99999-9999" maxlength="15" oninput="maskWhatsApp(this)" required>
+      </div>
+
+      <div id="boxIndPrimeiroAcesso" class="d-flex flex-column gap-2 mb-3"></div>
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addLinhaIndAva(false)">
+          <i class="fa-solid fa-plus me-1"></i>Adicionar outro contato (opcional)
+        </button>
+        <span class="small text-muted">Obrigatório: <strong>seu número + 1 contato</strong></span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-light border" onclick="sairAva()">Sair</button>
+        <button type="submit" id="btnSalvarIndAva" class="btn btn-educ flex-fill py-2">
+          <i class="fa-solid fa-unlock-keyhole me-2"></i>Confirmar e Liberar Aulas
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== TELA 2: DASHBOARD DO ALUNO ==================== -->
+<div id="telaDashboard" class="escondido">
+  <nav class="navbar navbar-ava navbar-dark px-3 py-2 sticky-top">
+    <div class="container-fluid">
+      <div class="d-flex align-items-center gap-2">
+        <span class="brand-pill"><i class="fa-solid fa-graduation-cap me-1"></i>AVA ALUNO</span>
+        <span class="navbar-brand mb-0 h6 fw-bold text-white d-none d-sm-inline">Projeto Transformar — Educ</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 text-white">
+        <span class="small d-none d-md-inline fw-semibold">
+          <i class="fa-solid fa-user-circle me-1"></i><span id="navAlunoNome"></span>
+        </span>
+        <button class="btn btn-sm btn-light text-dark fw-semibold" onclick="carregarDadosAva(true)" title="Atualizar Sala"><i class="fa-solid fa-rotate me-1"></i><span class="d-none d-sm-inline">Atualizar</span></button>
+        <button class="btn btn-sm btn-outline-light fw-semibold" onclick="sairAva()" title="Sair"><i class="fa-solid fa-right-from-bracket me-1"></i>Sair</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4" style="max-width: 1120px;">
+    <!-- HERO DO ALUNO -->
+    <div class="ava-hero p-4 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <img id="heroCapaImg" class="curso-thumb-hero d-none" alt="Capa do Curso">
+        <div>
+          <div class="small fw-bold mb-1" style="color: var(--educ-orange);"><i class="fa-solid fa-book-open me-1"></i><span id="heroCurso">Curso Gratuito</span></div>
+          <h3 class="fw-bold mb-1 text-dark" id="heroSaudacao">Olá!</h3>
+          <div class="small text-muted" id="heroSub">Código: — • Turma: —</div>
+        </div>
+      </div>
+      <div class="text-md-end">
+        <div id="heroStatusBadge" class="mb-1"></div>
+        <div class="small text-muted" id="heroProgressoResumo">4 Encontros Presenciais + AVA</div>
+      </div>
+    </div>
+
+    <!-- BANNER DE CONCLUSÃO -->
+    <div id="bannerFinalizado" class="card-educ p-4 mb-4 text-center escondido" style="border-top: 6px solid #198754; background: linear-gradient(135deg, #f3fbf6 0%, #ffffff 100%);">
+      <i class="fa-solid fa-trophy text-warning mb-2" style="font-size: 48px;"></i>
+      <h4 class="fw-bold text-success mb-2">Parabéns! Você finalizou o curso!</h4>
+      <p class="mb-0 text-dark" style="max-width: 680px; margin: 0 auto;">
+        Todas as etapas do seu curso foram concluídas com sucesso. <strong>Aguarde agora o contato da equipe do Projeto Transformar</strong> pelos números de WhatsApp indicados para orientações sobre o seu certificado!
+      </p>
+    </div>
+
+    <!-- SEÇÃO 1: O QUE ESTOU FAZENDO -->
+    <div class="card-educ p-3 p-md-4 mb-4">
+      <div class="mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-fire text-warning me-2"></i>O que estou fazendo</h5>
+        <span class="small text-muted">Encontros liberados para você assistir e responder na ordem definida.</span>
+      </div>
+      <div id="boxEstouFazendo"></div>
+    </div>
+
+    <!-- SEÇÃO 2: CURSOS / AULAS A CURSAR -->
+    <div class="card-educ p-3 p-md-4 mb-4">
+      <div class="mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-layer-group text-warning me-2"></i>Cursos / Aulas a Cursar</h5>
+        <span class="small text-muted">As aulas e atividades são liberadas automaticamente na data de cada encontro.</span>
+      </div>
+      <div id="boxACursar"></div>
+    </div>
+
+    <!-- SEÇÃO 3 (EMBAIXO): MEUS 4 ENCONTROS -->
+    <div class="card-educ p-3 p-md-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-calendar-check text-warning me-2"></i>Meus 4 Encontros</h5>
+        <span class="small text-muted">Sua presença é registrada automaticamente quando você entra na sala virtual no dia da aula.</span>
+      </div>
+      <div class="row g-2" id="boxEncontros"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TELA 3: INSTRUÇÕES PRÉ-ATIVIDADE ==================== -->
+<div id="telaInstrucoes" class="container py-5 escondido" style="max-width: 900px;">
+  <div class="card-educ p-4 p-md-5 text-center" style="border-top: 6px solid var(--educ-orange);">
+    <i class="fa-solid fa-bullhorn mb-3" style="font-size: 42px; color: var(--educ-gold);"></i>
+    <div class="mb-2"><span id="infoPesoBadge" class="badge bg-dark">ATIVIDADE</span></div>
+    <h3 class="fw-bold mb-4 text-dark" id="infoTituloProva">Título da Atividade</h3>
+
+    <div class="text-start mb-4 p-4 rounded" style="background: #fffbeb; border: 1px solid var(--educ-gold);">
+      <h6 class="fw-bold text-danger mb-2"><i class="fa-solid fa-triangle-exclamation me-2"></i>ATENÇÃO! LEIA ANTES DE COMEÇAR:</h6>
+      <ul class="list-unstyled text-dark mb-3 small" style="line-height: 1.8;">
+        <li><i class="fa-solid fa-stopwatch text-warning me-2"></i><strong>Tempo mínimo:</strong> cada questão possui um tempo mínimo antes de liberar o botão de avançar.</li>
+        <li><i class="fa-solid fa-ban text-danger me-2"></i><strong>Não copie e cole:</strong> as respostas devem ser feitas por você. A função de colar é bloqueada.</li>
+        <li><i class="fa-solid fa-eye text-danger me-2"></i><strong>Mantenha o foco na aba:</strong> se você sair desta aba durante a atividade, o tempo da questão atual será reiniciado.</li>
+        <li><i class="fa-solid fa-floppy-disk text-primary me-2"></i><strong>Salvar e Sair:</strong> caso não termine durante a aula, clique em <em>Salvar e Sair</em> para continuar de onde parou depois.</li>
+        <li><i class="fa-solid fa-chalkboard-user text-success me-2"></i><strong>Dúvidas:</strong> chame o(a) orientador(a) em sala para receber auxílio.</li>
+      </ul>
+      <div class="p-2 text-center rounded fw-semibold small" style="background: #ecfdf5; color: #047857; border: 1px dashed #10b981;">
+        Boa atividade! Faça com atenção e confiança no que você aprendeu.
+      </div>
+    </div>
+
+    <p class="mb-4 fw-semibold">Total de Questões: <strong id="infoQtdQuestoes" style="color: var(--educ-orange);">0</strong></p>
+
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <button class="btn btn-light border px-4" onclick="alternarTela('telaDashboard')"><i class="fa-solid fa-arrow-left me-1"></i>Voltar</button>
+      <button class="btn btn-educ px-5" onclick="prepararExecucao()"><i class="fa-solid fa-flag-checkered me-2"></i>Estou Ciente, Começar!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TELA 4: EXECUÇÃO DA ATIVIDADE / PROVA ==================== -->
+<div id="telaExecucao" class="container py-4 escondido noselect" style="max-width: 1020px;">
+  <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded-pill shadow-sm border flex-wrap gap-2">
+    <div class="ms-2 fw-bold text-dark"><i class="fa-solid fa-book-open me-2 text-warning"></i><span id="tituloExecucao">Atividade</span></div>
+    <button class="btn btn-sm btn-outline-danger fw-semibold rounded-pill px-3" onclick="pausarESalvar()">
+      <i class="fa-solid fa-floppy-disk me-1"></i>Salvar e Sair
+    </button>
+  </div>
+
+  <div class="mb-4 text-center">
+    <div class="relogio-ava mb-3" id="relogioAva"><i class="fa-solid fa-stopwatch me-1"></i> 0s</div>
+    <div class="d-flex justify-content-between align-items-end mb-1 px-1">
+      <span class="fw-semibold text-secondary small" id="textoProgresso">Questão 1 de 1</span>
+      <span class="fw-bold small" style="color: var(--educ-orange);" id="pctProgresso">0%</span>
+    </div>
+    <div class="progress" style="height: 12px; border-radius: 10px;">
+      <div id="barraProgresso" class="progress-bar progress-bar-striped progress-bar-animated bg-warning" style="width: 0%;"></div>
+    </div>
+  </div>
+
+  <div id="areaQuestaoAtiva" class="card-educ p-4 mb-4" style="border-top: 5px solid var(--educ-gold); min-height: 260px;"></div>
+
+  <div class="text-center pb-5">
+    <button id="btnAvancar" class="btn btn-secondary w-100 py-3 fw-bold" disabled onclick="avancarQuestao()">Aguarde o tempo...</button>
+  </div>
+</div>
+
+<!-- ==================== MODAL: PLAYER EDUC FECHADO (COM TRANSIÇÃO P/ ATIVIDADE) ==================== -->
+<div class="modal fade" id="modalVideoAula" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header text-white" style="background: linear-gradient(90deg, #ff6b00 0%, #ff9800 100%);">
+        <h6 class="modal-title fw-bold"><i class="fa-solid fa-circle-play me-2"></i><span id="vidTitulo">Videoaula</span></h6>
+        <button type="button" class="btn-close btn-close-white" onclick="fecharModalVideo()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="yt-player-shell mb-3" id="ytPlayerShell">
+          <div class="yt-stage">
+            <div class="yt-iframe-lock"><div id="ytPlayerDiv"></div></div>
+            <div class="yt-shield" onclick="togglePlayVideo()" title="Clique para reproduzir ou pausar"></div>
+            <div class="yt-pause-cover" id="ytPauseCover" onclick="onClickCoverVideo(event)">
+              <div class="yt-play-circle" id="ytPlayCircle"><i class="fa-solid fa-play" id="ytCoverIcon"></i></div>
+              <div class="fw-bold fs-5 mb-1" id="ytCoverTitle">Clique para iniciar a aula</div>
+              <div class="small opacity-90 mb-3" id="ytCoverSub">Player exclusivo Educ — foco total no conteúdo</div>
+              <div id="ytCoverNextBtnWrap" class="d-none"></div>
+            </div>
+          </div>
+          <div class="yt-controls-bar">
+            <button type="button" class="btn btn-educ btn-sm" id="btnVidPlayPause" onclick="togglePlayVideo()"><i class="fa-solid fa-play"></i></button>
+            <input type="range" id="vidSeek" class="yt-seek" min="0" max="100" value="0" oninput="onSeekVideo(this.value)">
+            <span class="small fw-semibold text-dark text-nowrap" id="vidTimeTxt">00:00 / 00:00</span>
+            <select id="vidSpeed" class="form-select form-select-sm" style="width:auto;" onchange="setSpeedVideo(this.value)">
+              <option value="1">1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnVidMute" onclick="toggleMuteVideo()" title="Som"><i class="fa-solid fa-volume-high"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-dark" onclick="toggleFullscreenVideo()" title="Tela cheia"><i class="fa-solid fa-expand"></i></button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small mb-1">
+          <span>Progresso registrado nesta aula: <strong id="vidPctTxt">0%</strong></span>
+          <span class="text-muted">Mínimo para liberar próxima etapa: <strong id="vidMinTxt">80%</strong></span>
+        </div>
+        <div class="progress mb-3" style="height: 10px;">
+          <div id="vidBar" class="progress-bar bg-success" style="width: 0%;"></div>
+        </div>
+
+        <!-- BANNER AUTOMÁTICO DE PRÓXIMA ETAPA (CONEXÃO VÍDEO -> ATIVIDADE) -->
+        <div id="vidBannerProximo" class="alert alert-success d-none justify-content-between align-items-center flex-wrap gap-2 py-2 mb-3">
+          <div class="small fw-semibold" id="vidBannerProximoTxt"></div>
+          <button type="button" class="btn btn-success btn-sm fw-bold" id="vidBannerProximoBtn" onclick="irParaProximaEtapaDoVideo()"></button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <span class="small text-muted" id="vidStatusMsg"><i class="fa-solid fa-play me-1"></i>Assista ao vídeo para registrar seu progresso automaticamente.</span>
+          <button class="btn btn-outline-dark btn-sm" onclick="fecharModalVideo()"><i class="fa-solid fa-floppy-disk me-1"></i>Salvar e Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/core.js"></script>
+<script>
+  const STUDENT_KEY = 'educ_ava_student_v1';
+  let STUDENT = null;
+  let AVA = null;
+
+  // Estado de Execução da Atividade
+  let CADERNO_ATIVO = null;
+  let ATRIB_ATIVA = null;
+  let RESPOSTAS = [];
+  let ORDEM_EXIB = [];
+  let PASSO_ATUAL = 0;
+  let TEMPO_REST = 0;
+  let TIMER_ID = null;
+
+  // Estado do Player de Vídeo (com Recorte Rigoroso Início/Fim + Conexão p/ Próxima Etapa)
+  let YT_READY = false;
+  let YT_PLAYER = null;
+  let YT_POLL = null;
+  let VIDEO_AULA_ATIVA = null;
+  let VIDEO_NEXT_STEP = null;
+  let VIDEO_CLIP_START = 0;
+  let VIDEO_CLIP_END = 0;
+  let VIDEO_MAX_PCT = 0;
+  let VIDEO_LAST_SAVED = -1;
+  let VIDEO_IS_PLAYING = false;
+  let VIDEO_IS_MUTED = false;
+  let VIDEO_FINISHED_CLIP = false;
+
+  (function loadYT() {
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+  })();
+  window.onYouTubeIframeAPIReady = function() { YT_READY = true; };
+
+  function fmtMMSS(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  // ==================== PROTEÇÕES ANTI-COLA & TROCA DE ABA ====================
+  document.addEventListener('copy', e => { if (!document.getElementById('telaExecucao').classList.contains('escondido')) e.preventDefault(); });
+  document.addEventListener('cut', e => { if (!document.getElementById('telaExecucao').classList.contains('escondido')) e.preventDefault(); });
+  document.addEventListener('paste', e => {
+    if (!document.getElementById('telaExecucao').classList.contains('escondido')) {
+      e.preventDefault();
+      Swal.fire('Bloqueado!', 'A função de colar texto não é permitida durante a atividade.', 'error');
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !document.getElementById('telaExecucao').classList.contains('escondido')) {
+      clearInterval(TIMER_ID);
+      Swal.fire({
+        title: '⚠️ ALERTA DE FOCO!',
+        html: 'Você saiu da aba da atividade.<br><br>Como regra de segurança, <b>o tempo mínimo desta questão foi reiniciado</b>. Mantenha o foco até concluir!',
+        icon: 'error',
+        allowOutsideClick: false,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Estou ciente, voltar à questão'
+      }).then(() => {
+        const idxReal = ORDEM_EXIB[PASSO_ATUAL];
+        const q = CADERNO_ATIVO.questoes[idxReal];
+        TEMPO_REST = parseInt(q.tempo || 60, 10);
+        const btn = document.getElementById('btnAvancar');
+        btn.disabled = true;
+        btn.className = 'btn btn-secondary w-100 py-3 fw-bold';
+        atualizarRelogioHTML();
+        TIMER_ID = setInterval(tickTempo, 1000);
+      });
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (VIDEO_AULA_ATIVA && STUDENT && VIDEO_MAX_PCT > VIDEO_LAST_SAVED) {
+      const min = Number(VIDEO_AULA_ATIVA.Tempo_Minimo_Pct || 80);
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        keepalive: true,
+        body: JSON.stringify({
+          action: 'saveVideoProgress',
+          codigo: STUDENT.id,
+          idCurso: VIDEO_AULA_ATIVA.ID_Curso,
+          idAula: VIDEO_AULA_ATIVA.ID_Aula,
+          percentual: VIDEO_MAX_PCT,
+          concluido: VIDEO_MAX_PCT >= min
+        })
+      }).catch(() => {});
+    }
+  });
+
+  // ==================== INICIALIZAÇÃO & LOGIN ====================
+  function getStudentSession() {
+    try { return JSON.parse(localStorage.getItem(STUDENT_KEY)); } catch { return null; }
+  }
+  function setStudentSession(u) { localStorage.setItem(STUDENT_KEY, JSON.stringify(u)); }
+
+  function alternarTela(id) {
+    ['telaLogin', 'telaPrimeiroAcesso', 'telaDashboard', 'telaInstrucoes', 'telaExecucao'].forEach(t => {
+      document.getElementById(t).classList.add('escondido');
+    });
+    document.getElementById(id).classList.remove('escondido');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  window.onload = function() {
+    const saved = getStudentSession();
+    if (saved && saved.id) {
+      STUDENT = saved;
+      iniciarPosLogin();
+    }
+  };
+
+  document.getElementById('formLoginAluno').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const login = document.getElementById('avaLogin').value.trim();
+    const senha = document.getElementById('avaSenha').value.trim();
+    if (!login || !senha) return toast('Preencha login e senha.', 'error');
+
+    const btn = document.getElementById('btnLoginAva');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Entrando...';
+    try {
+      const r = await api({ action: 'login', portal: 'aluno', login, senha });
+      if (r.ok) {
+        STUDENT = r.user;
+        setStudentSession(STUDENT);
+        if (r.presencaRegistrada) {
+          await Swal.fire({
+            icon: 'success',
+            title: 'Presença Confirmada!',
+            html: `Bem-vindo(a), <strong>${STUDENT.nome}</strong>!<br>Sua presença no <strong>Encontro ${r.presencaRegistrada}</strong> de hoje foi registrada automaticamente.`,
+            confirmButtonColor: '#ff6b00',
+            confirmButtonText: 'Continuar'
+          });
+        }
+        iniciarPosLogin();
+      } else {
+        Swal.fire('Acesso Negado', r.error || 'Login ou senha inválidos.', 'error');
+      }
+    } catch {
+      Swal.fire('Erro', 'Não foi possível conectar ao servidor da escola.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-rocket me-2"></i>Entrar na Sala Virtual';
+    }
+  });
+
+  async function iniciarPosLogin() {
+    document.getElementById('navAlunoNome').textContent = STUDENT.nome;
+    const h = new Date().getHours();
+    const saud = h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite');
+    document.getElementById('heroSaudacao').innerHTML = `${saud}, <span style="color:#ff6b00;">${STUDENT.nome}</span>!`;
+
+    const r = await api({ action: 'getAvaStudentData', codigo: STUDENT.id });
+    if (!r.ok) return toast(r.error || 'Erro ao carregar dados do AVA.', 'error');
+    AVA = r;
+
+    if (!AVA.contatosConfirmados) {
+      montarTelaPrimeiroAcesso();
+      alternarTela('telaPrimeiroAcesso');
+      return;
+    }
+
+    alternarTela('telaDashboard');
+    renderDashboardCompleto();
+  }
+
+  function montarTelaPrimeiroAcesso() {
+    document.getElementById('paWhatsAluno').value = (AVA.aluno && AVA.aluno.WhatsApp) ? AVA.aluno.WhatsApp : '';
+    const box = document.getElementById('boxIndPrimeiroAcesso');
+    box.innerHTML = '';
+    addLinhaIndAva(true);
+  }
+
+  function addLinhaIndAva(obrigatorio = false) {
+    const box = document.getElementById('boxIndPrimeiroAcesso');
+    if (box.children.length >= 5) return toast('Máximo de 5 contatos extras.', 'info');
+    const idx = box.children.length + 1;
+    const labelTxt = obrigatorio ? '2. Contato Obrigatório (Familiar ou Amigo)' : `Contato Extra ${idx} (Opcional)`;
+    const row = document.createElement('div');
+    row.className = 'p-3 bg-light border rounded-3 ind-ava-row';
+    row.innerHTML = `
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small fw-bold text-dark">${labelTxt} ${obrigatorio ? '<span class="text-danger">*</span>' : ''}</span>
+        ${!obrigatorio ? `<button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="this.closest('.ind-ava-row').remove()">Remover</button>` : ''}
+      </div>
+      <div class="row g-2">
+        <div class="col-md-6">
+          <input type="text" class="form-control form-control-sm ind-ava-nome" placeholder="Nome completo do contato" ${obrigatorio ? 'required' : ''}>
+        </div>
+        <div class="col-md-6">
+          <input type="text" class="form-control form-control-sm ind-ava-whats" placeholder="(79) 99999-9999" maxlength="15" oninput="maskWhatsApp(this)" ${obrigatorio ? 'required' : ''}>
+        </div>
+      </div>`;
+    box.appendChild(row);
+  }
+
+  document.getElementById('formPrimeiroAcesso').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const whatsAlunoRaw = document.getElementById('paWhatsAluno').value.replace(/\D/g, '');
+    if (whatsAlunoRaw.length < 10 || whatsAlunoRaw.length > 11) {
+      return Swal.fire('Seu WhatsApp', 'Confirme um número de WhatsApp válido com DDD.', 'warning');
+    }
+
+    const rows = [...document.querySelectorAll('.ind-ava-row')];
+    const lista = [];
+    const telefones = new Set([whatsAlunoRaw]);
+
+    for (const r of rows) {
+      const nome = r.querySelector('.ind-ava-nome').value.trim();
+      const raw = r.querySelector('.ind-ava-whats').value.replace(/\D/g, '');
+      if (!nome && !raw) continue;
+      if (nome.length < 3) return Swal.fire('Nome incompleto', 'Informe o nome completo do contato.', 'warning');
+      if (raw.length < 10 || raw.length > 11) return Swal.fire('WhatsApp inválido', `Informe um número de WhatsApp válido com DDD para "${nome}".`, 'warning');
+      if (telefones.has(raw)) return Swal.fire('Número repetido', 'Informe um número diferente do seu próprio WhatsApp.', 'warning');
+      telefones.add(raw);
+      lista.push({ nome, ddd: raw.slice(0, 2), whatsapp: raw.slice(2) });
+    }
+
+    if (lista.length < 1) {
+      return Swal.fire('Obrigatório', 'Informe o seu WhatsApp e pelo menos 1 contato adicional para liberar seu acesso.', 'warning');
+    }
+
+    const btn = document.getElementById('btnSalvarIndAva');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Salvando e liberando...';
+    const resp = await api({
+      action: 'saveAvaIndicacoes',
+      codigo: STUDENT.id,
+      nomeAluno: STUDENT.nome,
+      whatsappAluno: document.getElementById('paWhatsAluno').value.trim(),
+      indicacoes: lista
+    });
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-unlock-keyhole me-2"></i>Confirmar e Liberar Aulas';
+
+    if (resp.ok) {
+      await Swal.fire('Acesso Liberado!', 'Contatos confirmados com sucesso! Boas aulas no Projeto Transformar.', 'success');
+      AVA.contatosConfirmados = true;
+      alternarTela('telaDashboard');
+      renderDashboardCompleto();
+    } else {
+      Swal.fire('Atenção', resp.error || 'Não foi possível salvar os contatos.', 'error');
+    }
+  });
+
+  function sairAva() {
+    if (STUDENT && STUDENT.id) {
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        keepalive: true,
+        body: JSON.stringify({ action: 'logAvaEvent', codigo: STUDENT.id, nomeAluno: STUDENT.nome, acao: 'Saiu da Sala Virtual (Logout)' })
+      }).catch(() => {});
+    }
+    localStorage.removeItem(STUDENT_KEY);
+    STUDENT = null;
+    AVA = null;
+    document.getElementById('avaSenha').value = '';
+    alternarTela('telaLogin');
+  }
+
+  async function carregarDadosAva(showMsg = false) {
+    showLoading('boxEstouFazendo', 'Atualizando sua trilha de estudos...');
+    const r = await api({ action: 'getAvaStudentData', codigo: STUDENT.id });
+    if (!r.ok) return toast(r.error || 'Erro ao carregar dados do AVA.', 'error');
+    AVA = r;
+    if (!AVA.contatosConfirmados) {
+      montarTelaPrimeiroAcesso();
+      alternarTela('telaPrimeiroAcesso');
+      return;
+    }
+    renderDashboardCompleto();
+    if (showMsg) toast('Sala Virtual atualizada!', 'success');
+  }
+
+  // ==================== TRILHA SEQUENCIAL DOS 4 ENCONTROS ====================
+  function renderDashboardCompleto() {
+    const al = AVA.aluno || {};
+    const cur = AVA.curso || {};
+    const hoje = AVA.hojeYMD || todayInputDate();
+
+    document.getElementById('heroCurso').textContent = `${cur.Nome_Curso || al.Curso_Gratuito || 'Curso Gratuito'} (${cur.Carga_Horaria || '8h'})`;
+    document.getElementById('heroSub').textContent = `Código: ${al.Codigo_Voucher} • ${al.Dia_Gratuito || 'Terça-feira'} ${al.Horario_Gratuito ? '(' + al.Horario_Gratuito + ')' : ''}`;
+    document.getElementById('heroStatusBadge').innerHTML = `<span class="status-pill st-${al.Status_Geral}">${String(al.Status_Geral || '').replace(/_/g, ' ')}</span>`;
+
+    const capaHero = document.getElementById('heroCapaImg');
+    if (cur.Capa_URL) { capaHero.src = cur.Capa_URL; capaHero.classList.remove('d-none'); }
+    else capaHero.classList.add('d-none');
+
+    const cursoFinalizado = ['APROVADO_CERTIFICADO', 'CONCLUIDO', 'REPROVADO'].includes(al.Status_Geral);
+    document.getElementById('bannerFinalizado').classList.toggle('escondido', !cursoFinalizado);
+
+    renderTrilha4Encontros(hoje);
+    renderEncontros();
+  }
+
+  function isEncontroLiberado(encNum, dataPrevista, libs, hoje) {
+    const libManual = libs && libs[String(encNum)];
+    if (libManual && libManual.dataAcesso && hoje >= libManual.dataAcesso) {
+      return { liberado: true, motivo: `Desbloqueado p/ ${fmtDateBR(libManual.dataAcesso)}`, manual: true };
+    }
+    if (dataPrevista && hoje >= dataPrevista) {
+      return { liberado: true, motivo: `Liberado em ${fmtDateBR(dataPrevista)}`, manual: false };
+    }
+    const dataAlvo = (libManual && libManual.dataAcesso) ? libManual.dataAcesso : dataPrevista;
+    return { liberado: false, motivo: dataAlvo ? `Libera em ${fmtDateBR(dataAlvo)}` : 'Aguardando definição de data', manual: false };
+  }
+
+  function isEtapaConcluida(item) {
+    const tipo = item.Tipo_Item || 'VIDEOAULA';
+    if (tipo === 'VIDEOAULA') {
+      const p = (AVA.progresso || []).find(x => String(x.ID_Aula).trim() === String(item.ID_Aula).trim());
+      return Boolean(p && String(p.Concluido).toUpperCase() === 'SIM');
+    } else {
+      const atrib = (AVA.atribuicoes || []).find(x => String(x.ID_Caderno).trim() === String(item.ID_Caderno).trim());
+      return Boolean(atrib && atrib.Status === 'Concluído');
+    }
+  }
+
+  function renderTrilha4Encontros(hoje) {
+    const aulas = AVA.aulas || [];
+    const cadernos = AVA.cadernos || [];
+    const atribs = AVA.atribuicoes || [];
+    const progs = AVA.progresso || [];
+    const encsPrev = AVA.encontrosPrevistos || [];
+    const libs = AVA.liberacoesManuais || {};
+    const capaCurso = (AVA.curso && AVA.curso.Capa_URL) || '';
+
+    const emAndamentoHtml = [];
+    const aCursarHtml = [];
+    let encontrosConcluidosCount = 0;
+
+    for (let n = 1; n <= 4; n++) {
+      const encInfo = encsPrev.find(e => Number(e.encontro) === n);
+      const dataPrev = encInfo ? encInfo.dataPrevista : '';
+      const acesso = isEncontroLiberado(n, dataPrev, libs, hoje);
+
+      const itens = aulas.filter(a => Number(a.Encontro_Num || 1) === n).sort((a, b) => Number(a.Ordem) - Number(b.Ordem));
+      let etapasDone = 0;
+      let anteriorConcluida = true;
+
+      const etapasHtml = itens.map((item, idx) => {
+        const tipo = item.Tipo_Item || 'VIDEOAULA';
+        const etapaLiberadaNaOrdem = acesso.liberado && anteriorConcluida;
+        const done = isEtapaConcluida(item);
+        if (done) etapasDone++;
+        anteriorConcluida = done;
+
+        if (tipo === 'VIDEOAULA') {
+          const p = progs.find(x => String(x.ID_Aula).trim() === String(item.ID_Aula).trim());
+          const pct = p ? Math.min(100, Math.round(Number(p.Percentual_Assistido || 0))) : 0;
+          const capa = item.Capa_URL || capaCurso;
+          const thumbHtml = capa ? `<img src="${capa}" class="video-thumb-mini" alt="Capa">` : '';
+          const ini = Number(item.Inicio_Seg || 0), fim = Number(item.Fim_Seg || 0);
+          const durChip = (fim > ini) ? `<span class="badge bg-light text-dark border ms-1"><i class="fa-regular fa-clock me-1"></i>${fmtMMSS(fim - ini)}</span>` : '';
+
+          let btn = '';
+          if (!acesso.liberado) btn = `<button class="btn btn-secondary btn-sm px-3" disabled><i class="fa-solid fa-lock me-1"></i>Bloqueada</button>`;
+          else if (!etapaLiberadaNaOrdem) btn = `<button class="btn btn-outline-secondary btn-sm px-3" disabled><i class="fa-solid fa-lock me-1"></i>Conclua o passo anterior</button>`;
+          else btn = `<button class="btn ${done ? 'btn-outline-success' : 'btn-educ'} btn-sm px-3" onclick="abrirVideoAula('${item.ID_Aula}')"><i class="fa-solid fa-play me-1"></i>${done ? 'Rever Aula' : 'Assistir Aula'}</button>`;
+
+          return `
+            <div class="step-row ${done ? 'done' : (!etapaLiberadaNaOrdem ? 'locked' : '')} d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div class="d-flex align-items-center gap-3" style="flex:1; min-width:220px;">
+                ${thumbHtml}
+                <div style="flex:1;">
+                  <div class="mb-1">
+                    <span class="badge bg-dark me-1">Passo ${idx + 1}</span>
+                    <span class="badge bg-danger me-1"><i class="fa-solid fa-circle-play me-1"></i>Videoaula</span>
+                    ${done ? '<span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Concluída</span>' : `<span class="badge bg-light text-dark border">${pct}% assistido</span>`}
+                    ${durChip}
+                  </div>
+                  <div class="fw-bold small text-dark">${item.Titulo}</div>
+                  <div class="progress mt-1" style="height:5px; max-width:260px;"><div class="progress-bar ${done ? 'bg-success' : 'bg-warning'}" style="width:${pct}%"></div></div>
+                </div>
+              </div>
+              <div>${btn}</div>
+            </div>`;
+        } else {
+          const cad = cadernos.find(c => String(c.ID_Caderno).trim() === String(item.ID_Caderno).trim());
+          const atrib = atribs.find(x => String(x.ID_Caderno).trim() === String(item.ID_Caderno).trim());
+          const stAtrib = atrib ? atrib.Status : 'Liberada';
+          const isProg = stAtrib === 'Em Andamento';
+          const bloqueadaCoord = stAtrib === 'Bloqueada';
+          const qtdQ = cad && cad.questoes ? cad.questoes.length : 0;
+          const isProva = tipo === 'PROVA_FINAL' || n === 4;
+          const badgeTipo = isProva
+            ? '<span class="badge bg-warning text-dark"><i class="fa-solid fa-file-signature me-1"></i>Avaliação Final</span>'
+            : '<span class="badge bg-primary"><i class="fa-solid fa-clipboard-list me-1"></i>Atividade</span>';
+
+          let btn = '';
+          if (!acesso.liberado || bloqueadaCoord) btn = `<button class="btn btn-secondary btn-sm px-3" disabled><i class="fa-solid fa-lock me-1"></i>Bloqueada</button>`;
+          else if (done) btn = `<span class="badge bg-success px-3 py-2"><i class="fa-solid fa-check-double me-1"></i>Concluída</span>`;
+          else if (!etapaLiberadaNaOrdem) btn = `<button class="btn btn-outline-secondary btn-sm px-3" disabled><i class="fa-solid fa-lock me-1"></i>Conclua o passo anterior</button>`;
+          else if (isProg) btn = `<button class="btn btn-gold btn-sm px-3" onclick="abrirInstrucoes('${item.ID_Caderno}')"><i class="fa-solid fa-play me-1"></i>Continuar</button>`;
+          else btn = `<button class="btn btn-educ btn-sm px-3" onclick="abrirInstrucoes('${item.ID_Caderno}')"><i class="fa-solid fa-pen me-1"></i>Testar Conhecimento</button>`;
+
+          return `
+            <div class="step-row ${done ? 'done' : (!etapaLiberadaNaOrdem ? 'locked' : '')} d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <div>
+                <div class="mb-1">
+                  <span class="badge bg-dark me-1">Passo ${idx + 1}</span>
+                  ${badgeTipo}
+                  <span class="badge bg-light text-dark border">${qtdQ} questões</span>
+                </div>
+                <div class="fw-bold small text-dark">${item.Titulo}</div>
+              </div>
+              <div>${btn}</div>
+            </div>`;
+        }
+      }).join('') || '<div class="small text-muted">Conteúdo deste encontro ainda sendo preparado pela Coordenação.</div>';
+
+      const encConcluido = itens.length > 0 && etapasDone === itens.length;
+      if (encConcluido) encontrosConcluidosCount++;
+
+      const tituloEnc = n === 4 ? '4º Encontro — Encerramento & Avaliação Final' : `${n}º Encontro`;
+      const cardEnc = `
+        <div class="encontro-box ${encConcluido ? 'done' : (!acesso.liberado ? 'locked' : '')}">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+              <span class="badge ${encConcluido ? 'bg-success' : (acesso.liberado ? 'bg-dark' : 'bg-secondary')} me-2">${tituloEnc}</span>
+              <span class="small ${acesso.liberado ? 'text-success fw-semibold' : 'text-muted'}">
+                <i class="fa-regular ${acesso.liberado ? 'fa-calendar-check' : 'fa-calendar'} me-1"></i>${acesso.motivo}
+              </span>
+            </div>
+            ${encConcluido ? '<span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Encontro Concluído</span>' : ''}
+          </div>
+          ${etapasHtml}
+        </div>`;
+
+      if (acesso.liberado && !encConcluido) emAndamentoHtml.push(cardEnc);
+      else aCursarHtml.push(cardEnc);
+    }
+
+    document.getElementById('heroProgressoResumo').textContent = `${encontrosConcluidosCount} de 4 encontros concluídos`;
+    document.getElementById('boxEstouFazendo').innerHTML = emAndamentoHtml.length
+      ? emAndamentoHtml.join('')
+      : '<div class="p-3 bg-light rounded border text-center text-muted small"><i class="fa-solid fa-circle-check text-success me-1"></i>Você está em dia! Aguarde a data do próximo encontro abaixo.</div>';
+    document.getElementById('boxACursar').innerHTML = aCursarHtml.length
+      ? aCursarHtml.join('')
+      : '<div class="p-3 bg-light rounded border text-center text-muted small">Todos os encontros liberados estão em andamento acima.</div>';
+  }
+
+  function renderEncontros() {
+    const encs = AVA.encontrosPrevistos || [];
+    const freqs = AVA.frequencias || [];
+    const libs = AVA.liberacoesManuais || {};
+    const box = document.getElementById('boxEncontros');
+
+    if (!encs.length) {
+      box.innerHTML = '<div class="col-12 small text-muted">As datas dos seus 4 encontros aparecerão aqui assim que definidas pela escola.</div>';
+      return;
+    }
+
+    const labels = { P: 'Presente', F: 'Falta', J: 'Justificada', R: 'Reposição' };
+    box.innerHTML = encs.map(e => {
+      const f = freqs.find(x => Number(x.Encontro_Num) === Number(e.encontro));
+      const lib = libs[String(e.encontro)];
+      const st = f ? f.Status : '';
+      const cls = st ? `enc-${st}` : '';
+      return `
+        <div class="col-6 col-md-3">
+          <div class="enc-card ${cls}">
+            <div class="small fw-bold">Encontro ${e.encontro}</div>
+            <div class="small opacity-75 mb-1">${fmtDateBR(e.dataPrevista)}</div>
+            <div class="fw-bold">${st ? (labels[st] || st) : '<span class="text-muted fw-normal">Aguardando</span>'}</div>
+            ${lib && lib.dataAcesso ? `<div style="font-size:0.7rem;" class="text-primary mt-1">Acesso extra: ${fmtDateBR(lib.dataAcesso)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ==================== PLAYER EDUC FECHADO (CORTE REAL + CONEXÃO P/ ATIVIDADE) ====================
+  function extractYouTubeId(url) {
+    if (!url) return '';
+    const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : '';
+  }
+
+  function findNextStepInEncontro(aulaAtual) {
+    const encNum = Number(aulaAtual.Encontro_Num || 1);
+    const itens = (AVA.aulas || [])
+      .filter(a => Number(a.Encontro_Num || 1) === encNum)
+      .sort((a, b) => Number(a.Ordem) - Number(b.Ordem));
+    const idx = itens.findIndex(a => String(a.ID_Aula).trim() === String(aulaAtual.ID_Aula).trim());
+    return (idx >= 0 && idx + 1 < itens.length) ? itens[idx + 1] : null;
+  }
+
+  function onClickCoverVideo(ev) {
+    if (ev.target.closest('button')) return;
+    togglePlayVideo();
+  }
+
+  function showPauseCover(title, sub, icon = 'fa-play', isDone = false) {
+    const cov = document.getElementById('ytPauseCover');
+    const capa = (VIDEO_AULA_ATIVA && VIDEO_AULA_ATIVA.Capa_URL) || (AVA && AVA.curso && AVA.curso.Capa_URL) || '';
+    cov.style.backgroundImage = capa ? `url('${capa}')` : 'none';
+    document.getElementById('ytCoverTitle').textContent = title;
+    document.getElementById('ytCoverSub').textContent = sub;
+    document.getElementById('ytCoverIcon').className = 'fa-solid ' + icon;
+    document.getElementById('ytPlayCircle').classList.toggle('done-circle', isDone);
+
+    const wrap = document.getElementById('ytCoverNextBtnWrap');
+    if (isDone && VIDEO_NEXT_STEP) {
+      const isAtiv = (VIDEO_NEXT_STEP.Tipo_Item || 'VIDEOAULA') !== 'VIDEOAULA';
+      wrap.innerHTML = `<button type="button" class="btn btn-success fw-bold px-4 py-2 shadow" onclick="irParaProximaEtapaDoVideo()">
+        <i class="fa-solid ${isAtiv ? 'fa-pen' : 'fa-forward-step'} me-2"></i>${isAtiv ? 'Testar Meu Conhecimento Agora' : 'Assistir Próximo Vídeo'}
+      </button>`;
+      wrap.classList.remove('d-none');
+    } else {
+      wrap.innerHTML = '';
+      wrap.classList.add('d-none');
+    }
+
+    cov.classList.remove('escondido');
+  }
+
+  function hidePauseCover() {
+    document.getElementById('ytPauseCover').classList.add('escondido');
+  }
+
+  function abrirVideoAula(idAula) {
+    const aula = (AVA.aulas || []).find(a => String(a.ID_Aula).trim() === String(idAula).trim());
+    if (!aula) return;
+    const vidId = extractYouTubeId(aula.Link_YouTube);
+    if (!vidId) return toast('Link do YouTube inválido nesta aula.', 'error');
+
+    VIDEO_AULA_ATIVA = aula;
+    VIDEO_NEXT_STEP = findNextStepInEncontro(aula);
+    VIDEO_CLIP_START = Math.max(0, Math.floor(Number(aula.Inicio_Seg || 0)));
+    VIDEO_CLIP_END = Math.max(0, Math.floor(Number(aula.Fim_Seg || 0)));
+    VIDEO_IS_PLAYING = false;
+    VIDEO_IS_MUTED = false;
+    VIDEO_FINISHED_CLIP = false;
+
+    const p = (AVA.progresso || []).find(x => String(x.ID_Aula).trim() === String(idAula).trim());
+    VIDEO_MAX_PCT = p ? Math.min(100, Math.round(Number(p.Percentual_Assistido || 0))) : 0;
+    VIDEO_LAST_SAVED = VIDEO_MAX_PCT;
+
+    document.getElementById('vidTitulo').textContent = aula.Titulo;
+    document.getElementById('vidMinTxt').textContent = (aula.Tempo_Minimo_Pct || 80) + '%';
+    document.getElementById('vidSeek').value = 0;
+    document.getElementById('vidTimeTxt').textContent = (VIDEO_CLIP_END > VIDEO_CLIP_START)
+      ? `00:00 / ${fmtMMSS(VIDEO_CLIP_END - VIDEO_CLIP_START)}`
+      : '00:00 / 00:00';
+    document.getElementById('vidSpeed').value = '1';
+    document.getElementById('btnVidPlayPause').innerHTML = '<i class="fa-solid fa-play"></i>';
+    document.getElementById('btnVidMute').innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+    atualizarUIVideo(VIDEO_MAX_PCT);
+    showPauseCover('Clique para iniciar a aula', aula.Titulo, 'fa-play', false);
+
+    api({ action: 'logAvaEvent', codigo: STUDENT.id, nomeAluno: STUDENT.nome, acao: `Abriu videoaula: ${aula.Titulo}` }).catch(() => {});
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVideoAula')).show();
+    setTimeout(() => initYTPlayer(vidId), 260);
+  }
+
+  function initYTPlayer(vidId) {
+    const container = document.getElementById('ytPlayerDiv');
+    container.innerHTML = '';
+    if (!YT_READY || !window.YT || !YT.Player) {
+      setTimeout(() => initYTPlayer(vidId), 300);
+      return;
+    }
+    if (YT_PLAYER && typeof YT_PLAYER.destroy === 'function') { try { YT_PLAYER.destroy(); } catch {} }
+
+    const pVars = {
+      controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3,
+      modestbranding: 1, rel: 0, playsinline: 1,
+      start: VIDEO_CLIP_START
+    };
+    if (VIDEO_CLIP_END > VIDEO_CLIP_START) {
+      pVars.end = VIDEO_CLIP_END;
+    }
+
+    YT_PLAYER = new YT.Player('ytPlayerDiv', {
+      videoId: vidId,
+      playerVars: pVars,
+      events: {
+        onReady: (ev) => {
+          const totalDur = Math.floor(ev.target.getDuration() || 0);
+          if (!VIDEO_CLIP_END || VIDEO_CLIP_END <= VIDEO_CLIP_START || (totalDur > 0 && VIDEO_CLIP_END > totalDur)) {
+            VIDEO_CLIP_END = totalDur;
+          }
+          if (VIDEO_CLIP_START > 0) ev.target.seekTo(VIDEO_CLIP_START, true);
+          const clipDur = Math.max(1, VIDEO_CLIP_END - VIDEO_CLIP_START);
+          document.getElementById('vidTimeTxt').textContent = `00:00 / ${fmtMMSS(clipDur)}`;
+        },
+        onStateChange: (ev) => {
+          if (ev.data === YT.PlayerState.PLAYING) {
+            VIDEO_IS_PLAYING = true;
+            VIDEO_FINISHED_CLIP = false;
+            hidePauseCover();
+            document.getElementById('btnVidPlayPause').innerHTML = '<i class="fa-solid fa-pause"></i>';
+          } else if (ev.data === YT.PlayerState.PAUSED) {
+            VIDEO_IS_PLAYING = false;
+            document.getElementById('btnVidPlayPause').innerHTML = '<i class="fa-solid fa-play"></i>';
+            if (!VIDEO_FINISHED_CLIP) {
+              showPauseCover('Aula pausada', 'Clique para continuar assistindo', 'fa-play', false);
+            }
+            salvarProgressoVideo(true);
+          } else if (ev.data === YT.PlayerState.ENDED) {
+            finalizarTrechoVideo();
+          }
+        }
+      }
+    });
+
+    clearInterval(YT_POLL);
+    YT_POLL = setInterval(pollVideoState, 500);
+  }
+
+  function finalizarTrechoVideo() {
+    if (VIDEO_FINISHED_CLIP) return;
+    VIDEO_FINISHED_CLIP = true;
+    VIDEO_IS_PLAYING = false;
+    try { YT_PLAYER?.pauseVideo(); } catch {}
+
+    const totalDur = YT_PLAYER && YT_PLAYER.getDuration ? Math.floor(YT_PLAYER.getDuration() || 0) : 0;
+    const clipEnd = (VIDEO_CLIP_END > VIDEO_CLIP_START && (totalDur === 0 || VIDEO_CLIP_END <= totalDur)) ? VIDEO_CLIP_END : totalDur;
+    const clipDur = Math.max(1, clipEnd - VIDEO_CLIP_START);
+
+    VIDEO_MAX_PCT = 100;
+    document.getElementById('vidSeek').value = 100;
+    document.getElementById('vidTimeTxt').textContent = `${fmtMMSS(clipDur)} / ${fmtMMSS(clipDur)}`;
+    document.getElementById('btnVidPlayPause').innerHTML = '<i class="fa-solid fa-rotate-right"></i>';
+    atualizarUIVideo(100);
+    salvarProgressoVideo(true);
+
+    if (VIDEO_NEXT_STEP && (VIDEO_NEXT_STEP.Tipo_Item || 'VIDEOAULA') !== 'VIDEOAULA') {
+      showPauseCover(
+        'Parabéns! Você concluiu o vídeo!',
+        'Agora vamos testar seu conhecimento na atividade deste encontro.',
+        'fa-trophy',
+        true
+      );
+    } else if (VIDEO_NEXT_STEP) {
+      showPauseCover(
+        'Parabéns! Você concluiu este vídeo!',
+        `Próxima etapa liberada: ${VIDEO_NEXT_STEP.Titulo}`,
+        'fa-check',
+        true
+      );
+    } else {
+      showPauseCover(
+        'Parabéns! Você concluiu o vídeo!',
+        'Progresso de 100% salvo com sucesso.',
+        'fa-check',
+        true
+      );
+    }
+  }
+
+  function pollVideoState() {
+    if (!YT_PLAYER || typeof YT_PLAYER.getCurrentTime !== 'function') return;
+    const totalDur = YT_PLAYER.getDuration ? (YT_PLAYER.getDuration() || 0) : 0;
+    if (totalDur <= 0) return;
+
+    const clipEnd = (VIDEO_CLIP_END > VIDEO_CLIP_START && VIDEO_CLIP_END <= totalDur) ? VIDEO_CLIP_END : totalDur;
+    const clipDur = Math.max(1, clipEnd - VIDEO_CLIP_START);
+    let cur = YT_PLAYER.getCurrentTime() || 0;
+
+    if (VIDEO_CLIP_START > 0 && cur < VIDEO_CLIP_START - 0.5) {
+      YT_PLAYER.seekTo(VIDEO_CLIP_START, true);
+      cur = VIDEO_CLIP_START;
+    }
+    if (cur >= clipEnd - 0.35 && VIDEO_IS_PLAYING) {
+      finalizarTrechoVideo();
+      return;
+    }
+
+    const elapsed = Math.max(0, Math.min(clipDur, cur - VIDEO_CLIP_START));
+    const pctAgora = Math.min(100, Math.round((elapsed / clipDur) * 100));
+    document.getElementById('vidSeek').value = pctAgora;
+    document.getElementById('vidTimeTxt').textContent = `${fmtMMSS(elapsed)} / ${fmtMMSS(clipDur)}`;
+
+    if (pctAgora > VIDEO_MAX_PCT) {
+      VIDEO_MAX_PCT = pctAgora;
+      atualizarUIVideo(VIDEO_MAX_PCT);
+      const min = Number((VIDEO_AULA_ATIVA && VIDEO_AULA_ATIVA.Tempo_Minimo_Pct) || 80);
+      if (VIDEO_MAX_PCT - VIDEO_LAST_SAVED >= 5 || VIDEO_MAX_PCT >= min) {
+        salvarProgressoVideo(false);
+      }
+    }
+  }
+
+  function togglePlayVideo() {
+    if (!YT_PLAYER || typeof YT_PLAYER.playVideo !== 'function') return;
+    if (VIDEO_IS_PLAYING) { YT_PLAYER.pauseVideo(); }
+    else {
+      const totalDur = YT_PLAYER.getDuration ? (YT_PLAYER.getDuration() || 0) : 0;
+      const clipEnd = (VIDEO_CLIP_END > VIDEO_CLIP_START && VIDEO_CLIP_END <= totalDur) ? VIDEO_CLIP_END : totalDur;
+      const cur = YT_PLAYER.getCurrentTime ? (YT_PLAYER.getCurrentTime() || 0) : 0;
+      if (cur < VIDEO_CLIP_START || (clipEnd > 0 && cur >= clipEnd - 0.8)) {
+        YT_PLAYER.seekTo(VIDEO_CLIP_START, true);
+      }
+      VIDEO_FINISHED_CLIP = false;
+      YT_PLAYER.playVideo();
+    }
+  }
+
+  function onSeekVideo(pctVal) {
+    if (!YT_PLAYER || typeof YT_PLAYER.seekTo !== 'function') return;
+    const totalDur = YT_PLAYER.getDuration ? (YT_PLAYER.getDuration() || 0) : 0;
+    if (totalDur <= 0) return;
+    const clipEnd = (VIDEO_CLIP_END > VIDEO_CLIP_START && VIDEO_CLIP_END <= totalDur) ? VIDEO_CLIP_END : totalDur;
+    const clipDur = Math.max(1, clipEnd - VIDEO_CLIP_START);
+    YT_PLAYER.seekTo(VIDEO_CLIP_START + (clipDur * (Number(pctVal) / 100)), true);
+  }
+
+  function setSpeedVideo(val) { if (YT_PLAYER && typeof YT_PLAYER.setPlaybackRate === 'function') YT_PLAYER.setPlaybackRate(Number(val)); }
+  function toggleMuteVideo() {
+    if (!YT_PLAYER) return;
+    VIDEO_IS_MUTED = !VIDEO_IS_MUTED;
+    if (VIDEO_IS_MUTED) { YT_PLAYER.mute(); document.getElementById('btnVidMute').innerHTML = '<i class="fa-solid fa-volume-xmark"></i>'; }
+    else { YT_PLAYER.unMute(); document.getElementById('btnVidMute').innerHTML = '<i class="fa-solid fa-volume-high"></i>'; }
+  }
+  function toggleFullscreenVideo() {
+    const el = document.getElementById('ytPlayerShell');
+    if (!document.fullscreenElement) el.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+
+  function atualizarUIVideo(pct) {
+    const min = Number((VIDEO_AULA_ATIVA && VIDEO_AULA_ATIVA.Tempo_Minimo_Pct) || 80);
+    document.getElementById('vidPctTxt').textContent = pct + '%';
+    document.getElementById('vidBar').style.width = pct + '%';
+
+    const banner = document.getElementById('vidBannerProximo');
+    if (pct >= min && VIDEO_NEXT_STEP) {
+      const isAtiv = (VIDEO_NEXT_STEP.Tipo_Item || 'VIDEOAULA') !== 'VIDEOAULA';
+      document.getElementById('vidBannerProximoTxt').innerHTML = isAtiv
+        ? '<i class="fa-solid fa-circle-check me-1"></i><strong>Parabéns! Você concluiu o vídeo.</strong> Agora vamos testar seu conhecimento!'
+        : `<i class="fa-solid fa-circle-check me-1"></i><strong>Vídeo concluído!</strong> Próximo vídeo liberado: ${VIDEO_NEXT_STEP.Titulo}`;
+      document.getElementById('vidBannerProximoBtn').innerHTML = isAtiv
+        ? 'Iniciar Atividade <i class="fa-solid fa-arrow-right ms-1"></i>'
+        : 'Próximo Vídeo <i class="fa-solid fa-arrow-right ms-1"></i>';
+      banner.classList.remove('d-none');
+      banner.classList.add('d-flex');
+    } else {
+      banner.classList.add('d-none');
+      banner.classList.remove('d-flex');
+    }
+
+    document.getElementById('vidStatusMsg').innerHTML = pct >= min
+      ? '<span class="text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>Vídeo concluído! Seu progresso foi salvo.</span>'
+      : '<i class="fa-solid fa-play me-1"></i>Assista ao vídeo para registrar seu progresso automaticamente.';
+  }
+
+  function atualizarProgressoLocal(idAula, pct, concluido) {
+    if (!AVA) return;
+    AVA.progresso = AVA.progresso || [];
+    const idx = AVA.progresso.findIndex(x => String(x.ID_Aula).trim() === String(idAula).trim());
+    if (idx >= 0) {
+      AVA.progresso[idx].Percentual_Assistido = Math.max(Number(AVA.progresso[idx].Percentual_Assistido || 0), pct);
+      if (concluido) AVA.progresso[idx].Concluido = 'SIM';
+    } else {
+      AVA.progresso.push({ Codigo_Voucher: STUDENT.id, ID_Aula: idAula, Percentual_Assistido: pct, Concluido: concluido ? 'SIM' : 'NAO' });
+    }
+  }
+
+  async function salvarProgressoVideo(force) {
+    if (!VIDEO_AULA_ATIVA || !STUDENT) return;
+    if (!force && VIDEO_MAX_PCT <= VIDEO_LAST_SAVED) return;
+    const pctEnviar = VIDEO_MAX_PCT;
+    VIDEO_LAST_SAVED = pctEnviar;
+    const min = Number(VIDEO_AULA_ATIVA.Tempo_Minimo_Pct || 80);
+    const concluido = pctEnviar >= min;
+
+    atualizarProgressoLocal(VIDEO_AULA_ATIVA.ID_Aula, pctEnviar, concluido);
+    try {
+      await api({
+        action: 'saveVideoProgress', codigo: STUDENT.id,
+        idCurso: VIDEO_AULA_ATIVA.ID_Curso, idAula: VIDEO_AULA_ATIVA.ID_Aula,
+        percentual: pctEnviar, concluido
+      });
+    } catch {}
+  }
+
+  async function irParaProximaEtapaDoVideo() {
+    const prox = VIDEO_NEXT_STEP;
+    await fecharModalVideo();
+    if (!prox) return;
+    if ((prox.Tipo_Item || 'VIDEOAULA') === 'VIDEOAULA') abrirVideoAula(prox.ID_Aula);
+    else abrirInstrucoes(prox.ID_Caderno);
+  }
+
+  async function fecharModalVideo() {
+    clearInterval(YT_POLL);
+    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch {} }
+    await salvarProgressoVideo(true);
+    if (YT_PLAYER && typeof YT_PLAYER.destroy === 'function') { try { YT_PLAYER.destroy(); } catch {} YT_PLAYER = null; }
+    VIDEO_AULA_ATIVA = null;
+    bootstrap.Modal.getInstance(document.getElementById('modalVideoAula'))?.hide();
+    renderDashboardCompleto();
+  }
+
+  // ==================== EXECUÇÃO DE ATIVIDADES & PROVA FINAL ====================
+  function eRespostaVazia(r) {
+    if (r === null || r === undefined || r === '' || r === 'null') return true;
+    return typeof r === 'string' && r.replace(/,/g, '').trim() === '';
+  }
+
+  function abrirInstrucoes(idCaderno) {
+    const cad = (AVA.cadernos || []).find(c => String(c.ID_Caderno).trim() === String(idCaderno).trim());
+    const atrib = (AVA.atribuicoes || []).find(a => String(a.ID_Caderno).trim() === String(idCaderno).trim()) || null;
+    if (!cad || !cad.questoes || !cad.questoes.length) return Swal.fire('Atenção', 'Questões indisponíveis neste caderno.', 'warning');
+    if (atrib && atrib.Status === 'Bloqueada') return Swal.fire('Bloqueada', 'Aguarde a Coordenação liberar esta atividade.', 'warning');
+    if (atrib && atrib.Status === 'Concluído') return Swal.fire('Concluída', 'Você já finalizou esta atividade.', 'info');
+
+    CADERNO_ATIVO = cad;
+    ATRIB_ATIVA = atrib;
+
+    document.getElementById('infoTituloProva').textContent = cad.Titulo;
+    document.getElementById('infoQtdQuestoes').textContent = cad.questoes.length;
+    document.getElementById('tituloExecucao').textContent = cad.Titulo;
+    document.getElementById('infoPesoBadge').textContent = cad.Tipo_Caderno === 'PROVA_FINAL' ? 'AVALIAÇÃO FINAL' : 'ATIVIDADE DO ENCONTRO';
+
+    api({ action: 'logAvaEvent', codigo: STUDENT.id, nomeAluno: STUDENT.nome, acao: `Acessou atividade: ${cad.Titulo}` }).catch(() => {});
+    alternarTela('telaInstrucoes');
+  }
+
+  function prepararExecucao() {
+    const total = CADERNO_ATIVO.questoes.length;
+    RESPOSTAS = new Array(total).fill(null);
+
+    let salvas = [];
+    if (ATRIB_ATIVA && ATRIB_ATIVA.Respostas_JSON) {
+      try { salvas = JSON.parse(ATRIB_ATIVA.Respostas_JSON || '[]'); } catch {}
+    }
+    if (Array.isArray(salvas)) {
+      for (let i = 0; i < Math.min(salvas.length, total); i++) {
+        if (!eRespostaVazia(salvas[i])) RESPOSTAS[i] = salvas[i];
+      }
+    }
+
+    ORDEM_EXIB = [];
+    for (let i = 0; i < total; i++) {
+      if (eRespostaVazia(RESPOSTAS[i])) ORDEM_EXIB.push(i);
+    }
+    if (!ORDEM_EXIB.length) {
+      for (let i = 0; i < total; i++) ORDEM_EXIB.push(i);
+    }
+    if (CADERNO_ATIVO.Embaralhar) ORDEM_EXIB.sort(() => Math.random() - 0.5);
+
+    PASSO_ATUAL = 0;
+    api({ action: 'saveCadernoProgress', codigo: STUDENT.id, nomeAluno: STUDENT.nome, idCaderno: CADERNO_ATIVO.ID_Caderno, respostas: RESPOSTAS, silencioso: true }).catch(() => {});
+    alternarTela('telaExecucao');
+    renderizarQuestao();
+  }
+
+  function renderizarQuestao() {
+    if (PASSO_ATUAL >= ORDEM_EXIB.length) { finalizarEEnviar(); return; }
+
+    const idxReal = ORDEM_EXIB[PASSO_ATUAL];
+    const q = CADERNO_ATIVO.questoes[idxReal];
+    TEMPO_REST = parseInt(q.tempo || 60, 10);
+
+    const total = CADERNO_ATIVO.questoes.length;
+    const feitas = RESPOSTAS.filter(r => !eRespostaVazia(r)).length;
+    const pct = Math.round((feitas / total) * 100);
+    document.getElementById('textoProgresso').textContent = `Questão ${feitas + 1} de ${total}`;
+    document.getElementById('pctProgresso').textContent = pct + '%';
+    document.getElementById('barraProgresso').style.width = pct + '%';
+
+    let html = '';
+    if (q.midia) {
+      const vid = extractYouTubeId(q.midia);
+      if (vid) html += `<div class="yt-stage mb-3 rounded"><iframe src="https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allowfullscreen></iframe></div>`;
+      else html += `<div class="text-center mb-3"><img src="${q.midia}" class="img-fluid rounded border shadow-sm" style="max-height:320px;"></div>`;
+    }
+    if (q.tipo === 'estudo_caso') html += `<div class="estudo-caso-box">${q.contexto || ''}</div>`;
+
+    if (q.tipo === 'lacunas') {
+      const enun = (q.enunciado || '').replace(/_{3,}/g, '<input type="text" class="form-control d-inline-block in-ava text-center input-box-destaque mx-1" style="width:120px; height:34px;" oninput="verificarPreenchimento()">');
+      html += `<p class="fw-bold text-dark mb-4 texto-preservado">${enun}</p>`;
+    } else if (q.tipo !== 'assercao_razao') {
+      html += `<p class="fw-bold text-dark mb-4 texto-preservado">${q.enunciado || ''}</p>`;
+    }
+
+    if (q.tipo === 'multipla_escolha') {
+      ['A', 'B', 'C', 'D', 'E'].forEach(l => {
+        if (q.opcoes && q.opcoes[l]) {
+          html += `<div class="d-flex align-items-center mb-2 p-3 bg-light rounded border">
+            <input class="form-check-input m-0 me-3 flex-shrink-0" type="radio" name="respAva" value="${l}" id="opt_${l}" onclick="verificarPreenchimento()">
+            <label class="form-check-label w-100 mb-0" for="opt_${l}" style="cursor:pointer;"><strong>${l})</strong> ${q.opcoes[l]}</label>
+          </div>`;
+        }
+      });
+    } else if (q.tipo === 'certo_errado') {
+      html += `<div class="d-flex gap-3">
+        <div class="form-check p-3 bg-light rounded border w-50 text-center"><input class="form-check-input float-none ms-0 me-2" type="radio" name="respAva" value="Certo" id="opt_C" onclick="verificarPreenchimento()"><label class="fw-bold text-success" for="opt_C" style="cursor:pointer;">CERTO</label></div>
+        <div class="form-check p-3 bg-light rounded border w-50 text-center"><input class="form-check-input float-none ms-0 me-2" type="radio" name="respAva" value="Errado" id="opt_E" onclick="verificarPreenchimento()"><label class="fw-bold text-danger" for="opt_E" style="cursor:pointer;">ERRADO</label></div>
+      </div>`;
+    } else if (q.tipo === 'assercao_razao') {
+      html += `<div class="bg-light p-3 rounded border mb-3"><p class="fw-bold mb-2">I. ${q.assercao || ''}</p><div class="text-danger fw-bold text-center my-2">PORQUE</div><p class="fw-bold mb-0">II. ${q.razao || ''}</p></div>`;
+      const ops = [
+        ['I', 'I. A afirmação I é verdadeira, e a II é verdadeira, e a II justifica a I.'],
+        ['II', 'II. A afirmação I é verdadeira, e a II é verdadeira, mas a II não justifica a I.'],
+        ['III', 'III. A afirmação I é verdadeira, e a II é falsa.'],
+        ['IV', 'IV. A afirmação I é falsa, e a II é verdadeira.'],
+        ['V', 'V. A afirmação I é falsa, e a II é falsa.']
+      ];
+      ops.forEach(([v, t]) => {
+        html += `<div class="form-check mb-2 p-2 bg-light rounded border"><input class="form-check-input ms-1 me-2" type="radio" name="respAva" value="${v}" id="ass_${v}" onclick="verificarPreenchimento()"><label class="form-check-label small" for="ass_${v}" style="cursor:pointer;">${t}</label></div>`;
+      });
+    } else if (q.tipo === 'associacao') {
+      html += `<div class="row g-3"><div class="col-md-5 border-end"><h6 class="small fw-bold text-muted text-center mb-2">Coluna A</h6>`;
+      (q.colunaA || []).forEach((it, idx) => { html += `<div class="p-2 mb-2 bg-light rounded border small"><strong>${idx + 1}.</strong> ${it}</div>`; });
+      html += `</div><div class="col-md-7"><h6 class="small fw-bold text-muted text-center mb-2">Coluna B</h6>`;
+      (q.colunaB || []).forEach(it => {
+        const dIt = (q.b_is_img && String(it).startsWith('http')) ? `<img src="${it}" class="rounded border" style="max-height:58px;">` : `<span class="small fw-semibold">${it}</span>`;
+        html += `<div class="d-flex align-items-center mb-2 p-2 bg-white rounded border"><input type="text" class="form-control text-center in-ava input-box-destaque me-3 p-0" style="width:40px;height:38px;" oninput="verificarPreenchimento()">${dIt}</div>`;
+      });
+      html += `</div></div>`;
+    } else if (q.tipo === 'ordenacao') {
+      (q.lista || []).forEach(it => {
+        html += `<div class="d-flex align-items-center justify-content-between mb-2 p-3 bg-light rounded border"><span class="fw-semibold small me-3">${it}</span><input type="text" class="form-control text-center in-ava input-box-destaque p-0" style="width:42px;height:38px;" oninput="verificarPreenchimento()"></div>`;
+      });
+    } else if (q.tipo === 'verdadeiro_falso_mult') {
+      (q.lista || []).forEach(it => {
+        html += `<div class="d-flex align-items-center mb-2 p-3 bg-light rounded border"><input type="text" class="form-control text-center in-ava input-box-destaque me-3 p-0 text-uppercase" style="width:40px;height:38px;" maxlength="1" oninput="verificarPreenchimento()"><span class="fw-semibold small">${it}</span></div>`;
+      });
+    } else if (q.tipo !== 'lacunas') {
+      html += `<textarea class="form-control in-ava p-3" style="border:2px solid var(--educ-orange); background:#fffdf5; border-radius:10px;" rows="5" placeholder="Digite sua resposta com suas próprias palavras..." oninput="verificarPreenchimento()"></textarea>`;
+    }
+
+    document.getElementById('areaQuestaoAtiva').innerHTML = html;
+    const btn = document.getElementById('btnAvancar');
+    btn.disabled = true;
+    btn.className = 'btn btn-secondary w-100 py-3 fw-bold';
+    atualizarRelogioHTML();
+
+    clearInterval(TIMER_ID);
+    TIMER_ID = setInterval(tickTempo, 1000);
+    verificarPreenchimento();
+  }
+
+  function atualizarRelogioHTML() {
+    document.getElementById('relogioAva').innerHTML = `<i class="fa-solid fa-stopwatch me-1"></i> ${TEMPO_REST > 0 ? TEMPO_REST + 's' : '0s'}`;
+    if (TEMPO_REST > 0) document.getElementById('btnAvancar').innerHTML = `Aguarde... <span class="badge bg-white text-secondary ms-2">${TEMPO_REST}s</span>`;
+  }
+
+  function tickTempo() {
+    TEMPO_REST--;
+    atualizarRelogioHTML();
+    if (TEMPO_REST <= 0) { clearInterval(TIMER_ID); verificarPreenchimento(); }
+  }
+
+  function verificarPreenchimento() {
+    if (TEMPO_REST > 0) return;
+    let ok = false;
+    const rads = document.querySelectorAll('#areaQuestaoAtiva input[type="radio"]:checked');
+    const inps = document.querySelectorAll('#areaQuestaoAtiva input[type="text"], #areaQuestaoAtiva textarea');
+    if (rads.length > 0) ok = true;
+    if (inps.length > 0) {
+      let all = true;
+      inps.forEach(i => { if (!i.value.trim()) all = false; });
+      if (all) ok = true;
+    }
+
+    const eUltima = PASSO_ATUAL === ORDEM_EXIB.length - 1;
+    const btn = document.getElementById('btnAvancar');
+    if (ok || (rads.length === 0 && inps.length === 0)) {
+      btn.disabled = false;
+      btn.className = 'btn btn-success w-100 py-3 fw-bold';
+      btn.innerHTML = eUltima ? 'Finalizar e Enviar <i class="fa-solid fa-flag-checkered ms-2"></i>' : 'Confirmar e Avançar <i class="fa-solid fa-arrow-right ms-2"></i>';
+    } else {
+      btn.disabled = true;
+      btn.className = 'btn btn-secondary w-100 py-3 fw-bold';
+      btn.innerHTML = '<i class="fa-solid fa-pen me-2"></i>Responda para avançar';
+    }
+  }
+
+  function capturarRespostaAtual() {
+    if (PASSO_ATUAL >= ORDEM_EXIB.length) return;
+    const idxReal = ORDEM_EXIB[PASSO_ATUAL];
+    const q = CADERNO_ATIVO.questoes[idxReal];
+    if (['multipla_escolha', 'certo_errado', 'assercao_razao'].includes(q.tipo)) {
+      const rad = document.querySelector('input[name="respAva"]:checked');
+      if (rad) RESPOSTAS[idxReal] = rad.value;
+    } else {
+      const inps = document.querySelectorAll('.in-ava');
+      if (inps.length) {
+        const vals = [...inps].map(i => i.value.trim());
+        const txt = (q.tipo === 'dissertativa' || q.tipo === 'estudo_caso' || q.tipo === 'resposta_curta')
+          ? vals.join(' ')
+          : vals.map(v => v.toUpperCase()).join(', ');
+        if (!eRespostaVazia(txt)) RESPOSTAS[idxReal] = txt;
+      }
+    }
+  }
+
+  function avancarQuestao() {
+    capturarRespostaAtual();
+    PASSO_ATUAL++;
+    if (PASSO_ATUAL >= ORDEM_EXIB.length) finalizarEEnviar();
+    else renderizarQuestao();
+  }
+
+  function pausarESalvar() {
+    Swal.fire({
+      title: 'Salvar e Sair?',
+      text: 'Seu progresso será salvo para você continuar de onde parou depois.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#ff6b00',
+      confirmButtonText: 'Sim, salvar progresso',
+      cancelButtonText: 'Cancelar'
+    }).then(async res => {
+      if (!res.isConfirmed) return;
+      clearInterval(TIMER_ID);
+      capturarRespostaAtual();
+      Swal.fire({ title: 'Salvando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const r = await api({
+        action: 'saveCadernoProgress', codigo: STUDENT.id, nomeAluno: STUDENT.nome,
+        idCaderno: CADERNO_ATIVO.ID_Caderno, respostas: RESPOSTAS
+      });
+      if (r.ok) {
+        await Swal.fire('Progresso Salvo!', 'Suas respostas estão seguras.', 'success');
+        alternarTela('telaDashboard');
+        carregarDadosAva(false);
+      } else {
+        Swal.fire('Erro', r.error || 'Falha ao salvar.', 'error');
+      }
+    });
+  }
+
+  async function finalizarEEnviar() {
+    clearInterval(TIMER_ID);
+    Swal.fire({ title: 'Enviando respostas...', text: 'Aguarde um instante.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    const r = await api({
+      action: 'submitCadernoAluno', codigo: STUDENT.id, nomeAluno: STUDENT.nome,
+      idCaderno: CADERNO_ATIVO.ID_Caderno, respostas: RESPOSTAS
+    });
+
+    if (r.ok) {
+      await carregarDadosAva(false);
+      if (r.isFinal) {
+        await Swal.fire({
+          icon: 'success',
+          title: 'Parabéns! Você finalizou o curso!',
+          html: '<p class="mb-2">Sua Avaliação Final foi enviada com sucesso!</p><p class="mb-0 fw-semibold text-dark">Aguarde agora o contato da equipe do <strong>Projeto Transformar</strong> pelos números de WhatsApp indicados.</p>',
+          confirmButtonColor: '#198754',
+          confirmButtonText: 'Concluir'
+        });
+      } else {
+        await Swal.fire({
+          icon: 'success',
+          title: 'Atividade Enviada!',
+          text: 'Suas respostas foram registradas com sucesso. Continue acompanhando os próximos encontros!',
+          confirmButtonColor: '#ff6b00',
+          confirmButtonText: 'Voltar à Trilha'
+        });
+      }
+      alternarTela('telaDashboard');
+    } else {
+      Swal.fire('Ops!', r.error || 'Erro ao finalizar atividade.', 'error');
+    }
+  }
+</script>
+</body>
+</html>
