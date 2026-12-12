@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbyWE3g8ypCJw6fhcSLlApAllUuRW4_XzpvK_zXllw3h57Y79_-RZqPSN8PsyWnWL694/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyba-BvYllEyFAn1HcJvxnIbXyQgh2pRhYmyFpYG9k-LrAOaItUcEaafiTj6m3YdQURoA/exec';
 
 const ROUTE_BY_ROLE = {
   Pedagogico: 'pedagogico.html',
